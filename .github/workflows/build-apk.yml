@@ -25,10 +25,22 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Restore debug keystore
+      - name: Restore or generate debug keystore
         run: |
           if [ -f debug.keystore.base64 ]; then
             tr -d '\r\n' < debug.keystore.base64 | base64 -d > debug.keystore
+          fi
+          if [ ! -f debug.keystore ]; then
+            echo "debug.keystore.base64 absent — generating standard Android debug.keystore"
+            keytool -genkeypair -v -storetype PKCS12 \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
           fi
 
       - name: Setup Gradle
@@ -44,9 +56,10 @@ jobs:
         run: |
           mkdir -p dist
           cp app/build/outputs/apk/debug/app-debug.apk dist/AutoClick-Video.apk
-          if [ -d "$ANDROID_HOME/build-tools" ]; then
-            BT_DIR=$(ls -1 "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)
-            APKSIGNER="$ANDROID_HOME/build-tools/$BT_DIR/apksigner"
+          SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          if [ -n "$SDK_DIR" ] && [ -d "$SDK_DIR/build-tools" ]; then
+            BT_DIR=$(ls -1 "$SDK_DIR/build-tools" | sort -V | tail -n 1)
+            APKSIGNER="$SDK_DIR/build-tools/$BT_DIR/apksigner"
             if [ -x "$APKSIGNER" ] && [ -f debug.keystore ]; then
               "$APKSIGNER" sign \
                 --ks debug.keystore \
@@ -58,6 +71,7 @@ jobs:
                 --out dist/AutoClick-Video-universal.apk \
                 dist/AutoClick-Video.apk
               mv dist/AutoClick-Video-universal.apk dist/AutoClick-Video.apk
+              "$APKSIGNER" verify --verbose dist/AutoClick-Video.apk
             fi
           fi
           if [ -d pc-chrome-extension ]; then
