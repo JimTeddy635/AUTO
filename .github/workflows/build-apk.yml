@@ -1,0 +1,79 @@
+name: Build & Publish Direct Download
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Restore debug keystore
+        run: |
+          if [ -f debug.keystore.base64 ]; then
+            tr -d '\r\n' < debug.keystore.base64 | base64 -d > debug.keystore
+          fi
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Build Android APK
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Package artifacts (APK with v1+v2 signature check + Chrome extension ZIP)
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk dist/AutoClick-Video.apk
+          if [ -d "$ANDROID_HOME/build-tools" ]; then
+            BT_DIR=$(ls -1 "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)
+            APKSIGNER="$ANDROID_HOME/build-tools/$BT_DIR/apksigner"
+            if [ -x "$APKSIGNER" ] && [ -f debug.keystore ]; then
+              "$APKSIGNER" sign \
+                --ks debug.keystore \
+                --ks-pass pass:android \
+                --ks-key-alias androiddebugkey \
+                --key-pass pass:android \
+                --v1-signing-enabled true \
+                --v2-signing-enabled true \
+                --out dist/AutoClick-Video-universal.apk \
+                dist/AutoClick-Video.apk
+              mv dist/AutoClick-Video-universal.apk dist/AutoClick-Video.apk
+            fi
+          fi
+          if [ -d pc-chrome-extension ]; then
+            (cd pc-chrome-extension && zip -r ../dist/PR-social-Auto-API-Chrome.zip .)
+          fi
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: AutoClick Video v1.0.${{ github.run_number }}
+          make_latest: "true"
+          files: |
+            dist/AutoClick-Video.apk
+            dist/PR-social-Auto-API-Chrome.zip
+          body: |
+            Téléchargement direct :
+            - **AutoClick-Video.apk** (Android 7.0+, universel 32 & 64 bits, signatures v1 + v2)
+            - **PR-social-Auto-API-Chrome.zip** (extension Chrome PC Manifest V3)

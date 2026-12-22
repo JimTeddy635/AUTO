@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoClick Video — Téléchargement direct</title>
+  <meta name="description" content="Téléchargez directement l'application Android AutoClick Video (APK) et l'extension Chrome PR.social Auto API depuis GitHub." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ambient-glow" aria-hidden="true"></div>
+  <div class="ambient-grid" aria-hidden="true"></div>
+
+  <main class="container">
+    <!-- Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M13 2L4.5 13.2H11L10 22L19.5 10.2H13V2Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" fill="currentColor" fill-opacity="0.22"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">AutoClick Video</span>
+          <span class="brand-sub">PR.social Auto API • Officiel</span>
+        </div>
+      </div>
+
+      <a class="repo-link" href="https://github.com/JimTeddy635/AUTO" target="_blank" rel="noopener noreferrer">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.72.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.7 1.25 3.35.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.59.23 2.76.11 3.05.74.81 1.18 1.83 1.18 3.09 0 4.42-2.7 5.39-5.26 5.68.42.36.79 1.06.79 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>
+        </svg>
+        <span>GitHub</span>
+      </a>
+    </header>
+
+    <!-- Hero -->
+    <section class="hero">
+      <span id="releaseStatus" class="status-pill is-loading" role="status" aria-live="polite">
+        <span class="pill-dot"></span>
+        <span id="releaseStatusText">Vérification de la dernière version…</span>
+      </span>
+
+      <h1>Téléchargement direct <span>sans Xender</span></h1>
+      <p class="hero-desc">
+        Télécharge le fichier <strong>.apk</strong> complet et intact directement sur ton téléphone Android, ou l’extension Chrome pour PC.
+      </p>
+
+      <!-- Download Cards -->
+      <div class="downloads-grid">
+        <!-- Android APK -->
+        <article class="dl-card is-primary">
+          <div class="dl-head">
+            <div class="dl-icon android" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85a.637.637 0 0 0-.83.22l-1.88 3.24a11.46 11.46 0 0 0-8.94 0L5.65 5.67a.643.643 0 0 0-.87-.2c-.28.18-.37.54-.22.83L6.4 9.48A10.78 10.78 0 0 0 1 18h22a10.78 10.78 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/>
+              </svg>
+            </div>
+            <div>
+              <h2>Application Android</h2>
+              <p class="dl-meta" id="apkMeta">Android 7.0+ • Universel (32 &amp; 64 bits)</p>
+            </div>
+          </div>
+
+          <ul class="feature-list">
+            <li>Instagram, TikTok &amp; X (Twitter)</li>
+            <li>Bascule auto Abo ↔ J’aime &amp; entre réseaux</li>
+            <li>Plafond par jour &amp; reprise auto après erreur</li>
+          </ul>
+
+          <a id="apkDownloadBtn" class="btn btn-primary is-disabled" href="https://github.com/JimTeddy635/AUTO/releases" target="_blank" rel="noopener noreferrer" aria-disabled="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span id="apkBtnLabel">Télécharger l’APK Android</span>
+          </a>
+        </article>
+
+        <!-- Chrome Extension -->
+        <article class="dl-card">
+          <div class="dl-head">
+            <div class="dl-icon chrome" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <circle cx="12" cy="12" r="4"/>
+                <line x1="21.17" y1="8" x2="12" y2="8"/>
+                <line x1="3.95" y1="6.06" x2="8.54" y2="14"/>
+                <line x1="10.88" y1="21.94" x2="15.46" y2="14"/>
+              </svg>
+            </div>
+            <div>
+              <h2>Extension Chrome PC</h2>
+              <p class="dl-meta" id="extMeta">Manifest V3 • v2.7</p>
+            </div>
+          </div>
+
+          <ul class="feature-list">
+            <li>Supporte Instagram, TikTok &amp; X (Twitter)</li>
+            <li>Limites PR.social en direct &amp; heure de reprise</li>
+            <li>Fenêtre dédiée discrète &amp; pause à minuit</li>
+          </ul>
+
+          <a id="extDownloadBtn" class="btn btn-secondary" href="https://github.com/JimTeddy635/AUTO/archive/refs/heads/main.zip" target="_blank" rel="noopener noreferrer">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span id="extBtnLabel">Télécharger l’extension (.zip)</span>
+          </a>
+        </article>
+      </div>
+
+      <!-- Release Notice (shown dynamically when no release exists or repo is private) -->
+      <div id="releaseNotice" class="notice hidden"></div>
+    </section>
+
+    <!-- Installation Guide -->
+    <section class="guide-section">
+      <h2 class="section-title">Guide d’installation rapide</h2>
+      <div class="guide-grid">
+        <div class="guide-card">
+          <h3>📱 Sur Android (évite « Application non installée »)</h3>
+          <ol>
+            <li>Si une ancienne version est installée, <strong>désinstalle-la</strong> d’abord et garde au moins <strong>300 Mo libres</strong>.</li>
+            <li>Ouvre le fichier <strong>.apk</strong> téléchargé depuis ton dossier <em>Téléchargements</em>.</li>
+            <li>Si <strong>Play Protect</strong> affiche un avertissement, touche <em>Plus de détails → Installer quand même</em>.</li>
+            <li><strong>Android 13+</strong> : touche <em>AutoClick Video</em> dans <em>Accessibilité</em> une fois, puis ouvre <em>Infos appli → menu ⋮ → Autoriser les paramètres restreints</em>, et réactive l’accessibilité.</li>
+          </ol>
+        </div>
+
+        <div class="guide-card">
+          <h3>💻 Sur PC (Google Chrome)</h3>
+          <ol>
+            <li>Télécharge et <strong>décompresse</strong> l’archive <code>.zip</code> sur ton ordinateur.</li>
+            <li>Ouvre <code>chrome://extensions</code> dans Chrome puis active le <strong>Mode développeur</strong> en haut à droite.</li>
+            <li>Clique sur <strong>Charger l’extension non empaquetée</strong> et sélectionne le dossier décompressé contenant <code>manifest.json</code>.</li>
+            <li>Connecte-toi à Instagram, TikTok ou X dans Chrome, puis renseigne ta clé API dans <em>Réglages</em>.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>Dépôt : <a href="https://github.com/JimTeddy635/AUTO" target="_blank" rel="noopener noreferrer">JimTeddy635/AUTO</a></span>
+      <span class="footer-dot">•</span>
+      <span id="releaseDateLabel">Dernière version via GitHub Releases</span>
+    </footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
