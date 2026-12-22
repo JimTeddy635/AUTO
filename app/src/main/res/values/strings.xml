@@ -1,0 +1,33 @@
+<resources>
+    <string name="app_name">AutoClick Video</string>
+    <string name="app_subtitle">Clic précis, vidéo suivante et objectif 5 000/jour</string>
+    <string name="nav_recognition">Reconnaissance</string>
+    <string name="nav_configure_icon">Configurer une icône</string>
+    <string name="nav_test_recognition">Tester la reconnaissance</string>
+    <string name="nav_settings">Paramètres</string>
+    <string name="action_back">Retour</string>
+    <string name="capture_notification_channel_name">Capture d\'écran en direct</string>
+    <string name="capture_notification_channel_desc">Notification permanente pendant l\'observation de l\'écran par AutoClick Video.</string>
+    <string name="capture_notification_title">AutoClick Video — Capture en cours</string>
+    <string name="capture_notification_text">Observation de l\'écran et reconnaissance visuelle actives.</string>
+    <string name="capture_notification_stop">Arrêter</string>
+    <string name="status_waiting">EN ATTENTE</string>
+    <string name="status_running">EN COURS</string>
+    <string name="status_stopped">ARRÊTÉ</string>
+    <string name="accessibility_service_description">Permet à AutoClick Video d\'exécuter le clic précis et le balayage vers la vidéo suivante à la demande de l\'utilisateur.</string>
+    <string name="pr_api_title">API Officielle PR.social</string>
+    <string name="pr_api_subtitle">Exécution et validation en arrière-plan via api.pr.social/api/v1</string>
+    <string name="pr_api_mode_switch">Activer le mode arrière-plan API</string>
+    <string name="pr_api_mode_hint">Les tâches sont prises via /getOrder et validées via /check en arrière-plan. Instagram, TikTok ou X (Twitter) s\'ouvre uniquement pour exécuter le Suivre / J\'aime.</string>
+    <string name="pr_api_token_label">Jeton API PR.social (api_token)</string>
+    <string name="pr_api_token_placeholder">prsa_...</string>
+    <string name="pr_api_ig_account_label">Compte Instagram lié (optionnel)</string>
+    <string name="pr_api_tt_account_label">Compte TikTok lié (optionnel)</string>
+    <string name="pr_api_x_account_label">Compte X (Twitter) lié (optionnel)</string>
+    <string name="pr_api_account_hint">Laissez vide pour utiliser automatiquement le premier compte retourné par PR.social.</string>
+    <string name="pr_api_test_button">Tester la connexion</string>
+    <string name="pr_api_save_button">Enregistrer &amp; Retour au panneau</string>
+    <string name="pr_api_close_button">Fermer</string>
+    <string name="pr_api_daily_cap_label">Plafond par jour (tâches PR.social)</string>
+    <string name="pr_api_daily_cap_hint">0 = illimité. Quand atteint, pause automatique jusqu\'à minuit.</string>
+</resources>

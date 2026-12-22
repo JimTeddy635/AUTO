@@ -1,0 +1,634 @@
+Public API v1
+The PR.SOCIAL Public API is a bot-operator API: you link a fleet of social media accounts to your API key, pull orders (follow, like, subscribe, view and other actions), execute them with your accounts and report the results. Every confirmed completion is paid to your PR.SOCIAL balance instantly.
+
+BASE
+https://api.pr.social/api/v1
+All responses are JSON. Business errors are returned as {"error":"..."} with HTTP 200 — check the error field, not the HTTP status. The only non-200 transport answers are 400 bad_json for a malformed JSON body, 404 not_found for an unknown endpoint path, 429 for IP-level flood, and 500 server_error if something crashes on our side (safe to retry with backoff). Amounts are USD.
+
+Forward compatibility: we may add NEW response fields at any time — parse tolerantly and ignore unknown fields. Breaking changes only ever ship as a new API version (/api/v2), announced in advance.
+
+Two working modes share the same order pool:
+
+Mode	Methods	For whom
+Batch (recommended)	/getOrders + /report	Fleets. One call takes up to 200 orders for your free accounts, one call settles up to 500 completions. An operator with 10 000 accounts needs ~70 requests per 10-minute cycle instead of 20 000
+Single	/getOrder + /check (+ /ignore, /cancel)	The classic flow — the easiest way to start, compatible with most existing bot software
+Authentication
+Every method (except /health) requires the api_token query parameter. Tokens start with prsa_.
+
+Example
+https://api.pr.social/api/v1/services?api_token=prsa_YOUR_API_KEY
+i
+Note: API keys are issued personally by the PR.SOCIAL team — there is no self-service key generation. Sign in on PR.SOCIAL and ask for one in Support (a ticket on the topic API key): the key then shows in the Developer area.
+Keep the token secret and use it server-side only. A missing, malformed, disabled or revoked token answers {"error":"api_token_invalid"}. If the whole API is switched off for maintenance, every method answers {"error":"service_unavailable"}.
+
+Workflow
+Bot lifecycle
+1. POST /accounts/add     link your account fleet (once per fleet change)
+2. GET  /services         pick a service_id with available > 0
+3. POST /getOrders        take up to 200 orders for your free accounts
+4.      perform actions   execute each order with the assigned account
+5. POST /report           confirm completions -> paid to balance INSTANTLY
+6.      repeat from 3     respect retry_after on empty / flood answers
+Each issued order is an assignment: order + account, held in our system for 600 seconds. Report it within that window (or release it with /ignore). An account holds one active assignment at a time, globally — across all API keys.
+
+Earnings are credited to your PR.SOCIAL user balance the moment a completion is settled. Withdraw through your PR.SOCIAL account as usual.
+
+i
+Starting out? Use the single-order flow instead of batch: /getOrder to take one order for one account, /check to confirm it. Same rules, same payouts.
+Rate limits & pacing
+Limit	Default	On exceed
+Requests per key	60 per minute	{"error":"flood","retry_after":N}
+Requests per key, daily	50 000	flood with retry_after: the seconds left to 00:00 UTC
+Task completions per key, daily	25 000	flood (retry_after 60 on /getOrder, 3600 on /getOrders)
+Linked active accounts per key	500	Per-username limit_reached in /accounts/add
+Usernames per /accounts/add or /accounts/unlink	1 000	too_many_accounts
+Orders per /getOrders call	200	Silently capped
+Items per /report call	500	too_many_reports
+Requests per IP (all keys)	Not below your key's rate	HTTP 429 with {"error":"...","retry_after":N} and a Retry-After header — wait N seconds, do not retry at once
+Per-key limits (rate, daily tasks, max accounts) are individual settings — ask in Support (a ticket on the topic API key) to raise them.
+
+Calls that finish or release taken work (/check, /report, /ignore, /cancel) are counted apart from all other calls, each group against the same per-minute rate: asking for work can never get your reports refused.
+
+Pacing discipline
+Rule	Detail
+After empty — back off	An {"error":"empty","retry_after":60} answer starts a 60-second cooldown on that service_id. /getOrder: while the service still has open orders that this account cannot take (already done, already a member, another country, or dropped with /ignore or /cancel in the last 24 hours), the cooldown covers this account only — keep asking with your other accounts; when the service has no open orders at all, it covers your whole key. /getOrders: an empty batch puts the cooldown on your whole key. Polling inside a cooldown answers flood with the remaining wait. Other services are not affected
+Assignment TTL = 600 s	Report or release each taken order within 10 minutes. After the TTL the assignment expires and reporting it answers order_not_taken
+One assignment per account	Calling /getOrder for an account that already holds an assignment answers flood with the remaining TTL. /getOrders simply skips busy accounts
+Action delay	delay in /services (15 s) is the recommended pause between actions on one account
+Account checks
+Your API key has a check_mode flag (enabled by the PR.SOCIAL team). When it is on, freshly linked accounts are queued for an automatic profile quality check, and orders are issued only to accounts with verdict passed or skipped. When it is off, checks are not queued; only accounts explicitly marked failed (e.g. by an admin) are excluded from orders.
+
+check_status values
+Value	Meaning	Gets orders (check_mode on)
+none	Never checked (linked while check_mode was off)	No
+pending	Queued, waiting for the checker	No
+passed	Profile exists and passes the quality gate	Yes
+failed	Profile missing, suspended or below quality thresholds. Never gets orders, even with check_mode off	No
+skipped	Platform has no automatic checker (e.g. facebook, telegram) — treated as checked	Yes
+check_reason values
+Value	When
+account_not_found	The profile does not exist on the platform
+account_suspended	The profile is banned / suspended by the platform
+quality:<ids>	Failed one or more quality checks (followers, posts, avatar, privacy…); ids list the failed checks
+admin_force_approve	Manually approved by an administrator
+platform_not_checkable	Verdict skipped — no checker for this platform
+i
+Re-queueing checks. POSTing the same username list to /accounts/add again re-queues the check for every account of yours that is still none or pending (counted in already_yours + check_queued). Use this after check_mode was turned on for your key.
+Instagram: confirm an account
+An Instagram account gets follows, and likes beyond its first, only after it is confirmed. The first like task of a new account is its exam: take a like order as usual and do it; when our check sees the like, the account is confirmed and the task is paid. One exam at a time: while it waits for the check, the account gets nothing else. A like that is not seen means the next exam later — the answer says when (retry_after, seconds).
+
+state	Meaning	What to do
+none	Not confirmed yet	Take a like task (how: like_task)
+waiting	A post of ours and a time are given (post_url, until)	Like that post before until (how: post)
+checking	Its first like is being checked	Ask again after retry_after (60 s)
+failed	The last like was not seen	Take a like task again after retry_after
+confirmed	A like of it was seen (confirmed_at)	Works all its services
+When there are no like orders, ask for one of our posts instead: GET /accounts/confirm with post=1.
+
+One owner of an account
+An account a person has linked to their profile on the site cannot be linked to a key (it comes back in on_site).
+An account confirmed under another key stays there until its owner unlinks it (taken). A name added but never confirmed is held for a day at most.
+The account is recognized by its Instagram number: a renamed account is the same account.
+A private account cannot be checked: it gets no tasks until it is public and added again.
+Instagram: paid once seen
+An Instagram like or follow you report is checked before it is paid, the same way the site checks people's work. Your report is answered status: "on_check" and the order's place stays yours. Likes are usually decided within minutes, follows within a few hours.
+
+Seen → the reward is credited. Not seen → not paid, and the place goes back to the order. When a post gets so many likes that the check cannot see them all, the task is closed unpaid without counting against the account. Keep the like and the follow.
+
+A post or an account your account has already done in another order is not given to it again.
+A post gets a limited number of likes from software a minute, so that the check can see each one.
+Comments and other Instagram actions that cannot be checked are not given to software (service_not_for_software).
+The pace of one account
+To keep your accounts safe, an Instagram account is given a like or a follow only within its pace: some seconds between two actions, an hourly number (the same as for people on the site), a daily cap, half of both during its first week. After several actions in a row that the check did not see, the account rests. Over its pace a request is answered account_limit (limit: pace | hour | day) or account_paused, with retry_after in seconds; POST /getOrders lists such accounts in skipped. Plan your work by GET /accounts/limits instead of asking again and again.
+
+Instagram: payouts and unlinking
+An Instagram account that is banned or deleted takes its likes and follows with it. So what an account earned since your last payout is yours while the account lives.
+
+A payout request. The accounts that earned since your last payout are looked at. An account our check saw working in the last day is alive; the others are checked first: the request is answered SOFTWARE_CHECKING — try again in a few minutes. If an account is gone, the answer is SOFTWARE_RETURN_NEEDED with the accounts and the sum they earned since your last payout. Return it in the developer area (Dashboard → Return): the sum leaves your balance, the gone accounts are unlinked, and the payout can be requested.
+Earnings are frozen for 24–48 hours. What your key earns today and yesterday (UTC) is on your balance but cannot be withdrawn yet: the earnings of a day can be withdrawn once the next day is over (SOFTWARE_HOLD with the sum you can withdraw now). A key blocked for bad work loses what is still frozen.
+Unlinking. An account that lives, or that earned nothing since your last payout, is unlinked free. One not checked lately is checked first (checking in the answer of /accounts/unlink); a gone one is unlinked only by the return (return_needed, with its sum).
+Identity normalization
+Everywhere in the API an account is identified by its normalized username. Usernames are accepted in three forms and normalized automatically:
+
+Input	Normalized
+Some_User	some_user
+@Some_User	some_user
+https://www.tiktok.com/@Some_User	some_user (last URL path segment)
+Rules: lowercase, leading @ stripped; allowed characters are a-z 0-9 . _ -, must start with a letter or digit, max 100 characters. Anything else is rejected as invalid (in bulk methods) or account_identity_invalid (in order methods).
+
+Instagram names: a-z 0-9 . _, up to 30 characters, as Instagram itself allows.
+
+One normalized username = one account, globally. An account active under another operator's key cannot be linked to yours (it comes back in the taken list) until they unlink it.
+
+Website traffic
+Website traffic is taken a whole order at a time: no accounts to link, no visitors to register. Every traffic service has its own service_id (the same number as on the PRM4U panel) and its name says what a visit is: the country it comes from and its source, for example 630 South Korea Traffic - [Google], 4920 Canada Traffic - [Direct Visits/No Referrer], 618 Canada Traffic - [Facebook]. Choose the numbers your software serves and work only those.
+
+GET /traffic/services — every traffic service: service_id, name, countries (empty: any country), seconds on the page, rate_per_1000 (USD), open_orders, visits_open.
+GET /traffic/orders?service_ids=630,4920 — open orders nobody has taken (all services when none is given), oldest first: order_id, service_id, url, quantity (visits to deliver).
+POST /traffic/take {"order_ids":[123]} — the order is yours alone; nobody else is given it.
+Deliver the visits: open the url from the service's country, from its source, and stay the seconds.
+POST /traffic/report {"reports":[{"order_id":123,"delivered":1500}]} — delivered is the running total of visits you delivered on the order. Report as you go: every report pays the visits it adds to your balance at once, and the customer sees the progress. The last report carries "done": true.
+Method	Body / query	Answer
+GET /traffic/services	—	{"ok":true,"services":[...]}
+GET /traffic/orders	service_ids (comma list), limit (up to 500, default 100)	{"ok":true,"orders":[...]}
+POST /traffic/take	{"order_ids":[...]}, up to 100	{"ok":true,"results":[{"order_id","ok":true,"order":{...}} | {"order_id","error"}]}
+POST /traffic/report	{"reports":[{"order_id","delivered","done"}]}, up to 100	{"ok":true,"results":[{"order_id","ok":true,"delivered","paid_visits","earned","status","closed"} | {"order_id","error"}]}
+GET /traffic/taken	—	your taken orders with what you reported: {"ok":true,"orders":[...]}
+POST /traffic/release	{"order_ids":[...]}	the orders go back to the list; what you reported stays paid
+One order, start to end
+GET  https://api.pr.social/api/v1/traffic/orders?api_token=prsa_YOUR_API_KEY&service_ids=630
+POST https://api.pr.social/api/v1/traffic/take?api_token=prsa_YOUR_API_KEY
+     { "order_ids": [2114901] }
+POST https://api.pr.social/api/v1/traffic/report?api_token=prsa_YOUR_API_KEY
+     { "reports": [ { "order_id": 2114901, "delivered": 5000 } ] }
+POST https://api.pr.social/api/v1/traffic/report?api_token=prsa_YOUR_API_KEY
+     { "reports": [ { "order_id": 2114901, "delivered": 9876, "done": true } ] }
+Rules. A report with the same delivered again is answered ok and paid once; a smaller one is delivered_went_down; more than the order's quantity is counted as its quantity (capped). All visits delivered: the order is completed. "done": true with fewer: the order closes partially and the customer gets the rest back; with none delivered it goes back to the list. Can not finish? /traffic/release gives the order back for another software. An order taken and not reported for 24 hours may be taken by another key. An order the customer cancels answers order_closed: stop working it (what you reported before is paid).
+
+Errors: traffic_not_on_key (your key does not take traffic: ask in Support), order_not_found, order_closed, order_taken (another key has it), order_not_taken (not yours), delivered_went_down, invalid_item, flood (the key's daily task limit: a visit counts as a task), busy (retry the same report), order_ids_required, too_many_orders, reports_required, too_many_reports. The visit kinds (visit_15, visit_30, visit_60) are not in /services, and /getOrders answers them service_id_invalid.
+
+Programs sold on Market
+A paid program sold on PR.SOCIAL Market that works through this API names itself in every request with the header X-PR-Program: its code on Market and the version of the build.
+
+Header of every request
+X-PR-Program: fleetbox/1.3.0
+The site lets the request in for the account that bought the program (a version published while its updates last), for the program's developer and for the PR.SOCIAL team. Anyone else gets an error, and the program shows it with the link to buy it. A copied file therefore does not work for someone who did not buy it. Requests without the header are not affected.
+
+The code is the one you give in the form on Market (3 to 32 Latin letters, digits and hyphens). Put it in the program before you send the file for the check; the version is the number of that build (1.3.0).
+Testing. Your own account always passes, so test with your key. Before you send the program for the check, test without the header.
+Updates. A buyer whose updates have ended keeps the versions published before then. A newer version answers program_updates_ended until they renew. Keep the files of earlier versions at their links.
+Free programs pass for everyone; the header is optional for them.
+Error	Meaning / what the program shows
+program_not_bought	This account has not bought the program. Show the message with program_url: the program's page on Market
+program_updates_ended	This version came out after the buyer's updates ended. Show the message with purchases_url: the updates are renewed there, and the buyer's version is downloaded there
+program_version_unknown	No version with this number is on Market. Send the number of the build exactly as in its version on Market
+program_not_on_sale	The program is not on sale yet (in review, or returned). Only you and the team pass until it is published
+program_removed	The team removed the program from Market; it works for no one
+program_header	The header is not code/version
+i
+Protecting the code of the program is the developer's part. Market checks every purchase on its own server, but it cannot stop changes to the program itself.
+Errors
+Business errors come back as {"error":"code"} with HTTP 200, sometimes with extra fields (retry_after, max). Transport errors: HTTP 400 {"error":"bad_json"} for an unparseable JSON body, HTTP 429 for IP-level flood.
+
+Error	Meaning / what to do
+api_token_invalid	Token missing, malformed (must start with prsa_), unknown, disabled, or the owner account is banned. Check the api_token parameter; contact support if it worked before
+service_unavailable	The API is temporarily switched off, or the order engine (Redis) is down. Retry with backoff, orders and balances are safe
+flood	Too fast: per-key rate limit, daily request/task limit, cooldown violation after empty, or the account already holds an assignment. Wait retry_after seconds, then retry
+empty	No order for this account on this service right now (/getOrders: for none of the accounts in the batch). Wait retry_after seconds (60) before asking again with that account (/getOrders: on that service) — an early poll answers flood. Whether your other accounts wait too: see Pacing discipline
+service_id_invalid	service_id missing, not a number, unknown or inactive. Refresh /services
+account_identity_invalid	account_identity missing or fails normalization
+account_not_linked	The account is not linked to your key on this service's platform (or is unlinked/banned). Link it via /accounts/add. In /getOrders: no eligible accounts at all
+account_check_pending	check_mode is on and the account has no verdict yet (in /getOrders: none of your accounts has one). Wait for the check to finish — see /accounts
+account_check_failed	The account failed the quality check (in /getOrders: all your eligible accounts failed). It will not receive orders
+order_not_taken	No live assignment matches this order + account + key: it expired (600 s TTL), was already reported/released, or was taken under a different key
+completion_not_registered	The order stopped accepting completions (finished or canceled) before your report, or the settlement failed. The assignment is released; take a new order
+platform_invalid	Unknown or inactive platform value in an accounts method
+account_limit	The Instagram account is over its pace (limit: pace | hour | day). Ask again after retry_after seconds — see the pace of one account
+account_paused	The Instagram account rests after several actions in a row that the check did not see. Ask again after retry_after seconds
+service_not_for_software	An Instagram action the site cannot check (comments, shares, …): not given to software. Likes and follows are
+account_not_confirmed	The Instagram account is not confirmed yet: its first like task confirms it (how). The answer carries confirm {state, how, retry_after, post_url, until}; /getOrders carries not_confirmed, how many of your accounts are not confirmed, and checking, how many of them have their first like being checked
+confirm_unavailable	No post of ours can be given now (asked with post=1). Take a like task instead
+platform_not_allowed	Your key does not work this network. Each key works the networks our team opened for it; the answer lists them in platforms (null = every network). Work already taken is still reported and paid. Do not repeat the call: the answer will not change until the team changes your key
+usernames_required	usernames must be a non-empty array
+too_many_accounts	More than max (1000) usernames in one request — split the batch
+reports_required	reports must be a non-empty array
+too_many_reports	More than max (500) items in one /report call — split the batch
+invalid_item	Per-item error inside /report results: the item is missing a numeric order_id or a valid account
+server_error	Unexpected error on our side (HTTP 200 inside method flows, HTTP 500 on a crash — same code either way). Safe to retry in 30–60 seconds; if persistent, contact support
+bad_json	HTTP 400. The request body is not valid JSON. Send Content-Type: application/json and a well-formed body
+not_found	HTTP 404. Unknown endpoint path — check the method URL against this page
+Health
+GET
+/api/v1/health
+Liveness probe. The only method that requires no authentication.
+
+Response fields
+Field	Description
+ok	Always true when the API process is up
+service	Service name
+version	API build version
+redis	Order engine state. false means order methods will answer service_unavailable
+cURL
+Python
+Node.js
+PHP
+Request: cURL
+curl "https://api.pr.social/api/v1/health"
+Response Example
+{
+  "ok": true,
+  "service": "PR.SOCIAL Worker API",
+  "version": "2.1.0",
+  "redis": true
+}
+Services
+GET
+/api/v1/services
+Lists every active service (platform + action) with its reference payout and the number of orders currently open. service_id is what you pass to the order methods.
+
+Query parameters
+Parameter	Type		Description
+api_token	string	required	Your API token
+Response fields (per service)
+Field	Description
+service_id	Service ID for order methods
+name	Human-readable label
+platform	Platform slug — also the platform value for account methods
+action	Action type (follow, like, view, …)
+reward	Reference payout per completed action, USD. The exact payout is fixed per order at assignment time
+available	Orders currently open with free capacity
+delay	Recommended pause between actions on one account, seconds
+Note: this method returns {"services":[...]} without an ok field.
+
+cURL
+Python
+Node.js
+PHP
+Request: cURL
+curl "https://api.pr.social/api/v1/services?api_token=prsa_YOUR_API_KEY"
+Response Example
+{
+  "services": [
+    {
+      "service_id": 12,
+      "name": "TikTok Followers",
+      "platform": "tiktok",
+      "action": "follow",
+      "reward": 0.001,
+      "available": 8,
+      "delay": 15
+    }
+  ]
+}
+Link accounts
+POST
+/api/v1/accounts/add
+Links up to 1000 accounts of one platform to your API key in a single call. Orders are only ever issued to linked accounts. Usernames are accepted as name, @name or a profile URL — see Identity normalization.
+
+Query parameters
+Parameter	Type		Description
+api_token	string	required	Your API token
+JSON body
+Field	Type		Description
+platform	string	required	Platform slug from /services (instagram, tiktok, twitter, youtube, telegram, facebook, …)
+usernames	array	required	1–1000 usernames / @handles / profile URLs, or objects {"username":"...","country":"US"}: the two-letter country the account works from (orders sold for some countries go only to accounts of those countries)
+Response fields
+Field	Description
+added	New accounts linked
+reactivated	Previously unlinked accounts re-linked (stats and check verdict reset on owner change)
+already_yours	Already active under your key — unchecked ones get their check re-queued
+taken	Usernames active or banned under another operator — not linkable
+invalid	Usernames that failed normalization
+limit_reached	Usernames rejected because your active-accounts cap was hit
+total_active	Active accounts on your key after this call
+max_accounts	Your active-accounts cap (default 100)
+check_mode	1 if account checks are enabled for your key, else 0
+check_queued	Accounts queued for a quality check by this call
+confirm	Instagram only, while the confirmation is required: per account {username, state, how} (how it works)
+on_site	Instagram only: names a person has linked to their profile on the site — not linked to your key
+Errors: platform_invalid, platform_not_allowed, usernames_required, too_many_accounts.
+
+cURL
+Python
+Node.js
+PHP
+Request: cURL
+curl -X POST \
+  "https://api.pr.social/api/v1/accounts/add?api_token=prsa_YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"platform":"tiktok","usernames":["user_one","@user_two","https://www.tiktok.com/@user_three"]}'
+Response Example
+{
+  "ok": true,
+  "platform": "tiktok",
+  "max_accounts": 100,
+  "check_mode": 1,
+  "check_queued": 3,
+  "added": 2,
+  "reactivated": 1,
+  "already_yours": 0,
+  "taken": ["someone_elses_acc"],
+  "invalid": ["***bad***"],
+  "limit_reached": [],
+  "total_active": 54
+}
+Confirm accounts
+GET
+/api/v1/accounts/confirm
+The confirmation of your Instagram accounts (how it works): the state of each. With post=1, an account that is not confirmed and not waiting within its time is given a post of ours and the time to like it in — the way to confirm when no like orders come.
+
+Query parameters
+Parameter	Type		Description
+api_token	string	required	Your API token
+usernames	string	optional	Comma-separated, up to 500. Without it: every Instagram account of yours that is not confirmed (up to 500)
+post	string	optional	1 — give a post of ours to like
+fresh	string	optional	With post=1: 1 — a new time for the waiting accounts too
+Response fields
+Field	Description
+required	false when Instagram accounts need no confirmation now
+accounts	Per account: username, state (none | waiting | checking | failed | confirmed), how (like_task | post), retry_after, post_url, until, confirmed_at
+not_linked	Names asked about that are not active under your key
+Errors: platform_not_allowed, confirm_unavailable.
+
+Account limits
+GET
+/api/v1/accounts/limits
+What each Instagram account of yours may take now (the pace of one account): for likes and for follows, the hour and the day used and their caps, and the seconds to wait. Plan by it: ask for work only for the accounts that may take it.
+
+Query parameters
+Parameter	Type		Description
+api_token	string	required	Your API token
+usernames	string	optional	Comma-separated, up to 500. Without it: your active Instagram accounts, 500 a page
+page	integer	optional	Without usernames: 1, 2, … (more: true while there are more)
+Response fields
+Field	Description
+limited	false when your accounts have no pace now
+accounts	Per account: username; like and follow — {hour: {used, cap}, day: {used, cap}, wait, limit} (wait: seconds, 0 = now; limit: pace | hour | day | rest); warmup during the first week; rest_until while it rests
+not_linked	Names asked about that are not active under your key
+Errors: platform_not_allowed.
+
+List accounts
+GET
+/api/v1/accounts
+Lists accounts linked to your key with their check verdicts and stats. Unlinked accounts are hidden by default — pass status=unlinked to see them.
+
+Query parameters
+Parameter	Type		Description
+api_token	string	required	Your API token
+platform	string	optional	Filter by platform
+status	string	optional	active / unlinked / banned
+page	int	optional	Default 1
+limit	int	optional	Default 100, max 500
+Response fields (per account)
+Field	Description
+id	Internal account id
+platform, username	Normalized identity
+status	active / unlinked / banned
+check_status	none / pending / passed / failed / skipped — see Account checks
+check_reason	Verdict detail, null unless failed/skipped/approved
+checked_at	When the last check finished, null if never
+followers, posts	Profile counters captured by the check, null if unchecked
+tasks_completed	Completions by this account under your key
+last_task_at	Last completion time
+linked_at	When the account was linked
+cURL
+Python
+Node.js
+PHP
+Request: cURL
+curl "https://api.pr.social/api/v1/accounts?platform=tiktok&page=1&limit=100&api_token=prsa_YOUR_API_KEY"
+Response Example
+{
+  "ok": true,
+  "total": 54,
+  "page": 1,
+  "limit": 100,
+  "accounts": [
+    {
+      "id": 311,
+      "platform": "tiktok",
+      "username": "user_one",
+      "status": "active",
+      "check_status": "passed",
+      "check_reason": null,
+      "checked_at": "2026-07-10 08:12:44",
+      "followers": 120,
+      "posts": 14,
+      "tasks_completed": 87,
+      "last_task_at": "2026-07-14 02:11:09",
+      "linked_at": "2026-06-30 19:04:12"
+    }
+  ]
+}
+Unlink accounts
+POST
+/api/v1/accounts/unlink
+Detaches up to 1000 accounts from your key. Unlinked accounts stop receiving orders immediately and become linkable again (by you or any other operator; stats reset on owner change).
+
+Query parameters
+Parameter	Type		Description
+api_token	string	required	Your API token
+JSON body
+Field	Type		Description
+platform	string	required	Platform slug
+usernames	string[]	required	1–1000 usernames to unlink
+Response fields
+Field	Description
+unlinked	Accounts detached by this call
+not_found	Usernames that were not active under your key (or failed normalization)
+checking	Instagram: accounts being checked before they can be unlinked — try again in a few minutes (why)
+return_needed	Instagram: gone accounts, each {username, sum} — unlinked by the return of what they earned since your last payout (how)
+Errors: platform_invalid, usernames_required, too_many_accounts.
+
+cURL
+Python
+Node.js
+PHP
+Request: cURL
+curl -X POST \
+  "https://api.pr.social/api/v1/accounts/unlink?api_token=prsa_YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"platform":"tiktok","usernames":["user_one","user_two"]}'
+Response Example
+{
+  "ok": true,
+  "platform": "tiktok",
+  "unlinked": 2,
+  "not_found": ["ghost_user"]
+}
+Get orders (batch)
+POST
+/api/v1/getOrders
+Takes up to 200 orders in one call. The server picks your free eligible accounts (least recently worked first), matches them to open orders of the service and creates one assignment per account. Accounts never get an order they have already completed.
+
+Query parameters
+Parameter	Type		Description
+api_token	string	required	Your API token
+JSON body
+Field	Type		Description
+service_id	int	required	Service from /services
+count	int	optional	Orders wanted, 1–200 (default 1). Capped by your remaining daily task budget
+Response fields
+Field	Description
+issued	Assignments created (may be less than count)
+ttl	Assignment lifetime, seconds (600). Report within this window
+orders	Array of {order_id, url, account}: execute the action on url with account, then include the same pair in /report
+skipped	Instagram: the accounts held back this time by their pace, each {account, error, limit, retry_after} (the pace of one account)
+Errors: service_id_invalid, platform_not_allowed, account_not_linked, account_not_confirmed, account_check_pending, account_check_failed, flood, empty, service_unavailable. The same order can appear for several of your accounts — each pays separately.
+
+i
+Which orders you get. One service gathers orders from many customers at different rates. Orders are handed out in queue order — the order that has waited longest goes first, whatever its rate — for /getOrder as well. Your fleet gets each rate in about its share of the open work, and every action is paid at the rate of its own order.
+cURL
+Python
+Node.js
+PHP
+Request: cURL
+curl -X POST \
+  "https://api.pr.social/api/v1/getOrders?api_token=prsa_YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"service_id":12,"count":50}'
+Response Example
+{
+  "ok": true,
+  "issued": 3,
+  "ttl": 600,
+  "service_id": 5,
+  "platform": "tiktok",
+  "action": "follow",
+  "orders": [
+    { "order_id": 217931,
+      "url": "https://www.tiktok.com/@target_one",
+      "account": "user_one",
+      "reward": 0.001 },
+    { "order_id": 217931,
+      "url": "https://www.tiktok.com/@target_one",
+      "account": "user_two",
+      "reward": 0.001 },
+    { "order_id": 218002,
+      "url": "https://www.tiktok.com/@target_two",
+      "account": "user_three",
+      "reward": 0.001 }
+  ]
+}
+Response Example: no orders
+{ "error": "empty", "retry_after": 60 }
+Report completions (batch)
+POST
+/api/v1/report
+Confirms up to 500 executed orders in one call. Each item is settled independently: valid ones are paid to your balance instantly, invalid ones come back with a per-item error — the rest of the batch is unaffected. Settlement is idempotent: re-reporting an already-settled pair answers ok without double pay.
+
+Query parameters
+Parameter	Type		Description
+api_token	string	required	Your API token
+JSON body
+Field	Type		Description
+reports	object[]	required	1–500 items of {order_id, account} — exactly the pairs issued by /getOrders
+Response fields
+Field	Description
+settled	Completions paid by this call
+results	Per-item outcome, same order as the request: {order_id, account, ok:true} or {order_id, account, error}. An Instagram like or follow carries status: "on_check": paid once the check sees it (how)
+Batch errors: reports_required, too_many_reports, service_unavailable. Per-item errors: invalid_item, order_not_taken, completion_not_registered, account_not_linked (the account was unlinked or banned after the order was issued — do not retry).
+
+cURL
+Python
+Node.js
+PHP
+Request: cURL
+curl -X POST \
+  "https://api.pr.social/api/v1/report?api_token=prsa_YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"reports":[{"order_id":217931,"account":"user_one"},{"order_id":218002,"account":"user_three"}]}'
+Response Example
+{
+  "ok": true,
+  "settled": 1,
+  "results": [
+    { "order_id": 217931,
+      "account": "user_one",
+      "ok": true,
+      "reward": 0.001 },
+    { "order_id": 218002,
+      "account": "user_three",
+      "error": "order_not_taken" }
+  ]
+}
+Get order (single)
+GET
+/api/v1/getOrder
+Takes one order for one account. The account must be linked to your key on the service's platform and pass the check gate. The order is assigned for 600 seconds — confirm with /check or release with /ignore.
+
+Query parameters
+Parameter	Type		Description
+api_token	string	required	Your API token
+service_id	int	required	Service from /services
+account_identity	string	required	Username of the linked account (any accepted form)
+Response fields
+Field	Description
+response.id	Order ID — pass as order_id to /check
+response.url	Target URL to act on
+response.retry_after	Recommended pause before this account's next action, seconds
+Errors: service_id_invalid, platform_not_allowed, account_identity_invalid, account_not_linked, account_not_confirmed, account_check_pending, account_check_failed, flood, empty, service_unavailable.
+
+cURL
+Python
+Node.js
+PHP
+Request: cURL
+curl "https://api.pr.social/api/v1/getOrder?service_id=12&account_identity=user_one&api_token=prsa_YOUR_API_KEY"
+Response Example
+{
+  "response": {
+    "id": 217931,
+    "url": "https://www.tiktok.com/@target_one",
+    "service_id": 5,
+    "platform": "tiktok",
+    "action": "follow",
+    "reward": 0.001,
+    "retry_after": 15
+  }
+}
+Response Example: no orders
+{ "error": "empty", "retry_after": 60 }
+Check (single)
+GET
+/api/v1/check
+Confirms that the account executed the order taken via /getOrder. On success the reward is credited to your balance instantly and the assignment is released. Idempotent — re-checking a settled pair answers ok again.
+
+Instagram likes and follows are paid once we see them (how): the answer is {"ok":true,"reward":…,"status":"on_check"}, the order's place is kept for you, and the reward is credited when the check finds the action.
+
+Query parameters
+Parameter	Type		Description
+api_token	string	required	Your API token
+order_id	int	required	response.id from /getOrder
+account_identity	string	required	The same account the order was taken for
+Errors: order_not_taken (assignment expired, released, or the pair does not match), completion_not_registered (order finished/canceled before your report), account_not_linked (the account was unlinked or banned after the order was issued — do not retry), account_identity_invalid, service_unavailable.
+
+cURL
+Python
+Node.js
+PHP
+Request: cURL
+curl "https://api.pr.social/api/v1/check?order_id=217931&account_identity=user_one&api_token=prsa_YOUR_API_KEY"
+Response Example
+{ "ok": true, "reward": 0.001 }
+Ignore
+GET
+/api/v1/ignore
+Releases an assignment without completing it — the order slot returns to the pool immediately and the account becomes free for the next /getOrder. Use it when the account cannot or does not want to perform the action. The ignored order is not offered to this account again for ~24 hours; other accounts still receive it.
+
+Query parameters
+Parameter	Type		Description
+api_token	string	required	Your API token
+order_id	int	required	Order to release
+account_identity	string	required	The account holding the assignment
+Errors: order_not_taken, account_identity_invalid, service_unavailable.
+
+cURL
+Python
+Node.js
+PHP
+Request: cURL
+curl "https://api.pr.social/api/v1/ignore?order_id=217931&account_identity=user_one&api_token=prsa_YOUR_API_KEY"
+Response Example
+{ "ok": true }
+Cancel
+GET
+/api/v1/cancel
+Like /ignore it releases the assignment, returns the slot to the pool and hides the order from this account for ~24 hours. The difference: cancel means «the link is broken» (deleted profile, dead page, private video). Once several different accounts cancel the same order, the platform re-checks the link itself and pulls the order from distribution if it is confirmed dead. Use /cancel only for broken or unavailable links and /ignore for everything else — parameters and errors are identical.
+
+Query parameters
+Parameter	Type		Description
+api_token	string	required	Your API token
+order_id	int	required	Order to release
+account_identity	string	required	The account holding the assignment
+Errors: order_not_taken, account_identity_invalid, service_unavailable.
+
+cURL
+Python
+Node.js
+PHP
+Request: cURL
+curl "https://api.pr.social/api/v1/cancel?order_id=217931&account_identity=user_one&api_token=prsa_YOUR_API_KEY"
+Response Example
+{ "ok": true }
+Questions or need a key? Ask in Support · Developer area · API home

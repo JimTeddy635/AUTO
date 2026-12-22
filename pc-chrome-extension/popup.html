@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>PR.social Auto API</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="shell">
+    <!-- Ambient atmospheric backdrop -->
+    <div class="ambient-glow" aria-hidden="true"></div>
+    <div class="ambient-grid" aria-hidden="true"></div>
+
+    <!-- Header -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+            <path d="M13 2L4.5 13.2H11L10 22L19.5 10.2H13V2Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" fill="currentColor" fill-opacity="0.22"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <h1>PR.social</h1>
+            <span class="version-pill">v2.7</span>
+          </div>
+          <p class="subtitle">Console Auto API • Mode sécurisé</p>
+        </div>
+      </div>
+
+      <span id="statusBadge" class="status-pill is-idle" role="status" aria-live="polite">
+        <span class="pill-dot"></span>
+        <span id="statusBadgeText">Prêt</span>
+      </span>
+    </header>
+
+    <!-- Hero Telemetry Card -->
+    <section class="hero-card" id="heroCard">
+      <div class="hero-grid">
+        <div class="hero-counter">
+          <span class="micro-label">Aujourd'hui</span>
+          <div class="counter-value-row">
+            <span id="dailyCount" class="counter-value">0</span>
+            <span class="counter-unit">tâches</span>
+          </div>
+          <div class="pace-meter" id="paceMeter" title="Plafond journalier configuré">
+            <div class="pace-track">
+              <div id="paceFill" class="pace-fill" style="width: 0%"></div>
+            </div>
+            <span id="paceLabel" class="pace-label">0 / 100 plafond</span>
+          </div>
+        </div>
+
+        <div class="hero-divider" aria-hidden="true"></div>
+
+        <div class="hero-status">
+          <div class="hero-status-head">
+            <span class="micro-label">Activité en direct</span>
+            <span id="waitPill" class="wait-pill hidden">0s</span>
+          </div>
+          <div id="statusMessage" class="activity-text">Prêt au démarrage</div>
+          <div id="lastHeartbeatLabel" class="meta-text">En attente de lancement</div>
+        </div>
+      </div>
+      <div id="heroRail" class="hero-rail" aria-hidden="true"></div>
+    </section>
+
+    <!-- Primary Action Bar -->
+    <div class="primary-actions">
+      <button id="startBtn" class="btn btn-start" type="button">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M8 5.2v13.6L19 12 8 5.2z"/>
+        </svg>
+        <span>Démarrer</span>
+      </button>
+      <button id="stopBtn" class="btn btn-stop" type="button" disabled>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <rect x="5" y="5" width="14" height="14" rx="3"/>
+        </svg>
+        <span>Arrêter</span>
+      </button>
+    </div>
+
+    <!-- Segmented Navigation -->
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button class="tab-btn is-active" type="button" role="tab" data-tab="overview" aria-selected="true">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+          <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+          <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+        </svg>
+        <span>Contrôle</span>
+      </button>
+      <button class="tab-btn" type="button" role="tab" data-tab="settings" aria-selected="false">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/>
+          <line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/>
+          <line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/>
+          <line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>
+        </svg>
+        <span>Réglages</span>
+      </button>
+      <button class="tab-btn" type="button" role="tab" data-tab="logs" aria-selected="false">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="4 17 10 11 4 5"/>
+          <line x1="12" y1="19" x2="20" y2="19"/>
+        </svg>
+        <span>Journal</span>
+        <span id="logCountBadge" class="tab-count hidden">0</span>
+      </button>
+    </nav>
+
+    <!-- Tab: Overview -->
+    <section id="tab-overview" class="tab-panel is-active" role="tabpanel">
+      <div class="networks-grid">
+        <button class="info-chip is-interactive" type="button" id="chipIgBtn" title="Configurer Instagram">
+          <div class="chip-top">
+            <span class="chip-icon ig" aria-hidden="true">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <rect x="3" y="3" width="18" height="18" rx="5"/>
+                <circle cx="12" cy="12" r="4"/>
+                <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/>
+              </svg>
+            </span>
+            <span class="chip-label">Instagram</span>
+          </div>
+          <span id="overviewIg" class="chip-value">Auto-détection</span>
+        </button>
+
+        <button class="info-chip is-interactive" type="button" id="chipTtBtn" title="Configurer TikTok">
+          <div class="chip-top">
+            <span class="chip-icon tt" aria-hidden="true">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/>
+              </svg>
+            </span>
+            <span class="chip-label">TikTok</span>
+          </div>
+          <span id="overviewTt" class="chip-value">Auto-détection</span>
+        </button>
+
+        <button class="info-chip is-interactive" type="button" id="chipXBtn" title="Configurer X (Twitter)">
+          <div class="chip-top">
+            <span class="chip-icon x" aria-hidden="true">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+              </svg>
+            </span>
+            <span class="chip-label">X</span>
+          </div>
+          <span id="overviewX" class="chip-value">Auto-détection</span>
+        </button>
+      </div>
+
+      <div class="accounts-grid">
+
+        <button class="info-chip is-interactive" type="button" id="chipFilterBtn" title="Modifier le filtre des tâches">
+          <div class="chip-top">
+            <span class="chip-icon neutral" aria-hidden="true">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+              </svg>
+            </span>
+            <span class="chip-label">Filtre</span>
+          </div>
+          <span id="overviewFilter" class="chip-value">Abo + J'aime</span>
+        </button>
+
+        <button class="info-chip is-interactive" type="button" id="chipKeyBtn" title="Configurer la clé API">
+          <div class="chip-top">
+            <span class="chip-icon key" aria-hidden="true">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="8" cy="15" r="4"/>
+                <path d="M11 12l8-8"/>
+                <path d="M17 6l2 2"/>
+              </svg>
+            </span>
+            <span class="chip-label">Clé API</span>
+          </div>
+          <span id="overviewKey" class="chip-value is-missing">À renseigner</span>
+        </button>
+      </div>
+
+      <div id="liveLimitsCard" class="card limits-card hidden">
+        <div class="card-header-row limits-head">
+          <span class="micro-label">Limites PR.social en direct</span>
+          <div class="limits-badges">
+            <span id="warmupBadge" class="tiny-pill warn hidden">Chauffe</span>
+            <span id="fallbackBadge" class="tiny-pill accent hidden">Bascule auto</span>
+          </div>
+        </div>
+        <div id="liveLimitsBody" class="limits-grid"></div>
+      </div>
+
+      <div class="card mini-log-card">
+        <div class="card-header-row">
+          <span class="micro-label">Derniers événements</span>
+          <button id="openLogsBtn" class="text-btn" type="button">Tout voir →</button>
+        </div>
+        <div id="miniLogList" class="log-list mini"></div>
+      </div>
+
+      <div class="safety-strip">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <path d="m9 12 2 2 4-4"/>
+        </svg>
+        <span>Protection active : bascule auto Abo ↔ J'aime, plafond jour &amp; reprise</span>
+      </div>
+    </section>
+
+    <!-- Tab: Settings -->
+    <section id="tab-settings" class="tab-panel" role="tabpanel">
+      <div class="card form-card">
+        <div class="section-heading">
+          <span class="micro-label">Authentification PR.social</span>
+        </div>
+        <div class="field">
+          <label class="field-label" for="apiToken">Clé API personnelle</label>
+          <div class="input-with-btn">
+            <input id="apiToken" type="password" placeholder="prsa_..." autocomplete="off" spellcheck="false" />
+            <button id="toggleTokenBtn" class="icon-btn" type="button" title="Afficher ou masquer la clé" aria-label="Afficher ou masquer la clé">
+              <svg id="eyeOpenIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+              <svg id="eyeClosedIcon" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                <line x1="1" y1="1" x2="23" y2="23"/>
+              </svg>
+            </button>
+          </div>
+          <span class="field-hint">Stockée uniquement sur cet ordinateur.</span>
+        </div>
+
+        <div class="form-divider"></div>
+
+        <div class="section-heading">
+          <span class="micro-label">Comptes liés &amp; cadence</span>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label class="field-label" for="igAccount">Instagram</label>
+            <input id="igAccount" type="text" placeholder="mon_compte_ig" autocomplete="off" spellcheck="false" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="ttAccount">TikTok</label>
+            <input id="ttAccount" type="text" placeholder="mon_compte_tt" autocomplete="off" spellcheck="false" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="xAccount">X (Twitter)</label>
+          <input id="xAccount" type="text" placeholder="mon_compte_x" autocomplete="off" spellcheck="false" />
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="taskFilter">Types de tâches</label>
+          <select id="taskFilter">
+            <option value="all">Abo + J'aime</option>
+            <option value="follow">Abonnements seuls</option>
+          </select>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label class="field-label" for="minPause">Pause min. (s)</label>
+            <input id="minPause" type="number" min="0" max="30" value="0" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="dailyCap">Plafond / jour</label>
+            <input id="dailyCap" type="number" min="0" max="2000" step="10" value="100" />
+          </div>
+        </div>
+        <span class="field-hint field-hint-inline">0 = illimité. Quand le plafond est atteint, pause auto jusqu'à minuit.</span>
+
+        <div class="settings-actions">
+          <button id="testBtn" class="btn btn-outline" type="button">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+              <polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+            <span id="testBtnLabel">Tester</span>
+          </button>
+          <button id="saveBtn" class="btn btn-accent" type="button">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+              <polyline points="17 21 17 13 7 13 7 21"/>
+              <polyline points="7 3 7 8 15 8"/>
+            </svg>
+            <span>Enregistrer</span>
+          </button>
+        </div>
+
+        <div id="testResult" class="notice hidden"></div>
+      </div>
+    </section>
+
+    <!-- Tab: Logs -->
+    <section id="tab-logs" class="tab-panel" role="tabpanel">
+      <div class="card full-log-card">
+        <div class="card-header-row">
+          <div class="log-filters" role="group" aria-label="Filtrer les événements">
+            <button type="button" class="filter-pill is-active" data-filter="all">Tous</button>
+            <button type="button" class="filter-pill" data-filter="ok">OK</button>
+            <button type="button" class="filter-pill" data-filter="alert">Alertes</button>
+          </div>
+          <div class="header-actions">
+            <button id="copyLogBtn" class="text-btn" type="button">Copier</button>
+            <button id="clearLogBtn" class="text-btn danger" type="button">Effacer</button>
+          </div>
+        </div>
+        <div id="logList" class="log-list full"></div>
+      </div>
+    </section>
+
+    <!-- Global inline notice -->
+    <div id="globalNotice" class="notice global hidden"></div>
+
+    <footer class="footer">
+      <span class="footer-badge">PR.social API v1</span>
+      <span class="footer-dot">•</span>
+      <span>Chiffrement navigateur local</span>
+    </footer>
+  </div>
+
+  <script src="api.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

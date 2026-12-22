@@ -1,0 +1,8 @@
+{
+  "name": "AutoClick V.2",
+  "description": "Application Android de reconnaissance visuelle d\u0027icônes par Template Matching OpenCV et capture d\u0027écran MediaProjection.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
