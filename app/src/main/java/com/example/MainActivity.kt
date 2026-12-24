@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.Api
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
@@ -81,7 +82,11 @@ import com.example.automation.configureAppCheck
 import com.example.storage.PrTaskFilterMode
 import com.example.storage.RecognitionSettings
 import com.example.storage.SettingsRepository
+import com.example.ui.components.AppUpdateSettingsCard
+import com.example.ui.components.DailyCapQuickChips
 import com.example.ui.components.MandatoryUpdateScreen
+import com.example.ui.components.PrSocialTodayCounterCard
+import com.example.ui.components.SettingsSectionCard
 import com.example.ui.theme.AutoClickVideoTheme
 import kotlinx.coroutines.launch
 
@@ -173,6 +178,11 @@ class MainActivity : ComponentActivity() {
                 } else if (showPrApiConfig) {
                     PrSocialApiConfigScreen(
                         initialSettings = savedSettings,
+                        onResetDailyCount = {
+                            lifecycleScope.launch {
+                                settingsRepo.resetPrSocialDailyCount()
+                            }
+                        },
                         onSaveAndReturn = { token, igAccount, ttAccount, xAccount, dailyCap, taskFilterMode ->
                             lifecycleScope.launch {
                                 settingsRepo.updatePrSocialApiEnabled(true)
@@ -290,6 +300,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun PrSocialApiConfigScreen(
     initialSettings: RecognitionSettings,
+    onResetDailyCount: () -> Unit,
     onSaveAndReturn: (String, String, String, String, Int, PrTaskFilterMode) -> Unit,
     onClose: () -> Unit
 ) {
@@ -303,6 +314,7 @@ private fun PrSocialApiConfigScreen(
     var dailyCapText by remember { mutableStateOf(initialSettings.prSocialDailyCap.toString()) }
     var taskFilterMode by remember { mutableStateOf(initialSettings.prSocialTaskFilterMode) }
     var tokenVisible by remember { mutableStateOf(false) }
+    var resetConfirmed by remember { mutableStateOf(false) }
     val context = LocalContext.current
     var isTesting by remember { mutableStateOf(false) }
     var testSummary by remember { mutableStateOf<PrSocialApiClient.ConnectionSummary?>(null) }
@@ -390,266 +402,292 @@ private fun PrSocialApiConfigScreen(
                         }
                     }
 
-                    OutlinedTextField(
-                        value = apiToken,
-                        onValueChange = { apiToken = it },
-                        label = { Text(stringResource(id = R.string.pr_api_token_label)) },
-                        placeholder = { Text(stringResource(id = R.string.pr_api_token_placeholder)) },
-                        singleLine = true,
-                        visualTransformation = if (tokenVisible) {
-                            VisualTransformation.None
-                        } else {
-                            PasswordVisualTransformation()
-                        },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
-                        trailingIcon = {
-                            IconButton(
-                                onClick = { tokenVisible = !tokenVisible },
-                                modifier = Modifier.testTag("pr_api_toggle_token_visibility")
-                            ) {
-                                Icon(
-                                    imageVector = if (tokenVisible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                                    contentDescription = if (tokenVisible) "Masquer" else "Afficher",
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("pr_api_token_input")
-                    )
-
-                    OutlinedTextField(
-                        value = igAccount,
-                        onValueChange = { igAccount = it },
-                        label = { Text(stringResource(id = R.string.pr_api_ig_account_label)) },
-                        placeholder = { Text("mon_compte_ig") },
-                        singleLine = true,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("pr_api_ig_input")
-                    )
-
-                    OutlinedTextField(
-                        value = ttAccount,
-                        onValueChange = { ttAccount = it },
-                        label = { Text(stringResource(id = R.string.pr_api_tt_account_label)) },
-                        placeholder = { Text("mon_compte_tiktok") },
-                        singleLine = true,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("pr_api_tt_input")
-                    )
-
-                    OutlinedTextField(
-                        value = xAccount,
-                        onValueChange = { xAccount = it },
-                        label = { Text(stringResource(id = R.string.pr_api_x_account_label)) },
-                        placeholder = { Text("mon_compte_x") },
-                        singleLine = true,
-                        supportingText = {
-                            Text(stringResource(id = R.string.pr_api_account_hint))
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("pr_api_x_input")
-                    )
-
-                    OutlinedTextField(
-                        value = dailyCapText,
-                        onValueChange = { raw -> dailyCapText = raw.filter { it.isDigit() }.take(4) },
-                        label = { Text(stringResource(id = R.string.pr_api_daily_cap_label)) },
-                        placeholder = { Text("100") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        supportingText = {
-                            Text(stringResource(id = R.string.pr_api_daily_cap_hint))
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("pr_api_daily_cap_input")
-                    )
-
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.fillMaxWidth()
+                    SettingsSectionCard(
+                        title = stringResource(id = R.string.settings_section_connection),
+                        icon = Icons.Rounded.Api
                     ) {
-                        Text(
-                            text = stringResource(id = R.string.pr_api_task_filter_label),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            val options = listOf(
-                                Triple(PrTaskFilterMode.ALL, R.string.pr_api_filter_all, "pr_api_filter_all"),
-                                Triple(PrTaskFilterMode.FOLLOW_ONLY, R.string.pr_api_filter_follow, "pr_api_filter_follow"),
-                                Triple(PrTaskFilterMode.LIKE_ONLY, R.string.pr_api_filter_like, "pr_api_filter_like")
-                            )
-                            options.forEach { (mode, labelRes, tag) ->
-                                val selected = taskFilterMode == mode
-                                Surface(
-                                    onClick = { taskFilterMode = mode },
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = if (selected) {
-                                        MaterialTheme.colorScheme.primaryContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.surfaceVariant
-                                    },
-                                    border = BorderStroke(
-                                        1.dp,
-                                        if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
-                                    ),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(48.dp)
-                                        .testTag(tag)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 4.dp)) {
-                                        Text(
-                                            text = stringResource(id = labelRes),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            maxLines = 1,
-                                            color = if (selected) {
-                                                MaterialTheme.colorScheme.onPrimaryContainer
-                                            } else {
-                                                MaterialTheme.colorScheme.onSurfaceVariant
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                        if (taskFilterMode == PrTaskFilterMode.LIKE_ONLY) {
-                            Text(
-                                text = stringResource(id = R.string.pr_api_filter_like_hint),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-
-                    OutlinedButton(
-                        onClick = {
-                            if (!isTesting) {
-                                isTesting = true
-                                testSummary = null
-                                scope.launch {
-                                    val summary = PrSocialApiClient.testConnection(apiToken)
-                                    testSummary = summary
-                                    if (summary.errorMessage == null) {
-                                        val normIg = PrSocialApiClient.normalizeAccountIdentity(igAccount)
-                                        if (summary.instagramAccounts.isNotEmpty() &&
-                                            (normIg.isBlank() || normIg !in summary.instagramAccounts)
-                                        ) {
-                                            igAccount = summary.instagramAccounts.first()
-                                        }
-                                        val normTt = PrSocialApiClient.normalizeAccountIdentity(ttAccount)
-                                        if (summary.tiktokAccounts.isNotEmpty() &&
-                                            (normTt.isBlank() || normTt !in summary.tiktokAccounts)
-                                        ) {
-                                            ttAccount = summary.tiktokAccounts.first()
-                                        }
-                                        val normX = PrSocialApiClient.normalizeAccountIdentity(xAccount)
-                                        if (summary.twitterAccounts.isNotEmpty() &&
-                                            (normX.isBlank() || normX !in summary.twitterAccounts)
-                                        ) {
-                                            xAccount = summary.twitterAccounts.first()
-                                        }
-                                    }
-                                    isTesting = false
-                                }
-                            }
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .testTag("pr_api_test_button")
-                    ) {
-                        if (isTesting) {
-                            CircularProgressIndicator(
-                                strokeWidth = 2.dp,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Test en cours...")
-                        } else {
-                            Icon(
-                                imageVector = Icons.Rounded.CheckCircle,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(stringResource(id = R.string.pr_api_test_button))
-                        }
-                    }
-
-                    testSummary?.let { summary ->
-                        val isOk = summary.healthy && summary.errorMessage == null
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = if (isOk) {
-                                MaterialTheme.colorScheme.primaryContainer
+                        OutlinedTextField(
+                            value = apiToken,
+                            onValueChange = { apiToken = it },
+                            label = { Text(stringResource(id = R.string.pr_api_token_label)) },
+                            placeholder = { Text(stringResource(id = R.string.pr_api_token_placeholder)) },
+                            singleLine = true,
+                            visualTransformation = if (tokenVisible) {
+                                VisualTransformation.None
                             } else {
-                                MaterialTheme.colorScheme.errorContainer
+                                PasswordVisualTransformation()
                             },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Text(
-                                    text = if (isOk) {
-                                        "Connexion PR.social réussie"
-                                    } else {
-                                        summary.errorMessage ?: "Échec de connexion PR.social"
-                                    },
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = if (isOk) {
-                                        MaterialTheme.colorScheme.onPrimaryContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.onErrorContainer
-                                    }
-                                )
-                                if (isOk) {
-                                    Text(
-                                        text = "${summary.supportedServicesCount} services IG/TikTok/X actifs • ${summary.accountsCount} compte(s) liés",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
+                            trailingIcon = {
+                                IconButton(
+                                    onClick = { tokenVisible = !tokenVisible },
+                                    modifier = Modifier.testTag("pr_api_toggle_token_visibility")
+                                ) {
+                                    Icon(
+                                        imageVector = if (tokenVisible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                                        contentDescription = if (tokenVisible) "Masquer" else "Afficher",
+                                        modifier = Modifier.size(20.dp)
                                     )
-                                    if (summary.instagramAccounts.isNotEmpty()) {
-                                        Text(
-                                            text = "Instagram : ${summary.instagramAccounts.joinToString(", ")}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                                        )
-                                    }
-                                    if (summary.tiktokAccounts.isNotEmpty()) {
-                                        Text(
-                                            text = "TikTok : ${summary.tiktokAccounts.joinToString(", ")}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                                        )
-                                    }
-                                    if (summary.twitterAccounts.isNotEmpty()) {
-                                        Text(
-                                            text = "X (Twitter) : ${summary.twitterAccounts.joinToString(", ")}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                                        )
-                                    }
-                                    summary.accountsWarning?.let { warning ->
-                                        Text(
-                                            text = warning,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.error
-                                        )
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("pr_api_token_input")
+                        )
+
+                        OutlinedTextField(
+                            value = igAccount,
+                            onValueChange = { igAccount = it },
+                            label = { Text(stringResource(id = R.string.pr_api_ig_account_label)) },
+                            placeholder = { Text("mon_compte_ig") },
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("pr_api_ig_input")
+                        )
+
+                        OutlinedTextField(
+                            value = ttAccount,
+                            onValueChange = { ttAccount = it },
+                            label = { Text(stringResource(id = R.string.pr_api_tt_account_label)) },
+                            placeholder = { Text("mon_compte_tiktok") },
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("pr_api_tt_input")
+                        )
+
+                        OutlinedTextField(
+                            value = xAccount,
+                            onValueChange = { xAccount = it },
+                            label = { Text(stringResource(id = R.string.pr_api_x_account_label)) },
+                            placeholder = { Text("mon_compte_x") },
+                            singleLine = true,
+                            supportingText = {
+                                Text(stringResource(id = R.string.pr_api_account_hint))
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("pr_api_x_input")
+                        )
+
+                        OutlinedButton(
+                            onClick = {
+                                if (!isTesting) {
+                                    isTesting = true
+                                    testSummary = null
+                                    scope.launch {
+                                        val summary = PrSocialApiClient.testConnection(apiToken)
+                                        testSummary = summary
+                                        if (summary.errorMessage == null) {
+                                            val normIg = PrSocialApiClient.normalizeAccountIdentity(igAccount)
+                                            if (summary.instagramAccounts.isNotEmpty() &&
+                                                (normIg.isBlank() || normIg !in summary.instagramAccounts)
+                                            ) {
+                                                igAccount = summary.instagramAccounts.first()
+                                            }
+                                            val normTt = PrSocialApiClient.normalizeAccountIdentity(ttAccount)
+                                            if (summary.tiktokAccounts.isNotEmpty() &&
+                                                (normTt.isBlank() || normTt !in summary.tiktokAccounts)
+                                            ) {
+                                                ttAccount = summary.tiktokAccounts.first()
+                                            }
+                                            val normX = PrSocialApiClient.normalizeAccountIdentity(xAccount)
+                                            if (summary.twitterAccounts.isNotEmpty() &&
+                                                (normX.isBlank() || normX !in summary.twitterAccounts)
+                                            ) {
+                                                xAccount = summary.twitterAccounts.first()
+                                            }
+                                        }
+                                        isTesting = false
                                     }
                                 }
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("pr_api_test_button")
+                        ) {
+                            if (isTesting) {
+                                CircularProgressIndicator(
+                                    strokeWidth = 2.dp,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Test en cours...")
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Rounded.CheckCircle,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(stringResource(id = R.string.pr_api_test_button))
+                            }
+                        }
+
+                        testSummary?.let { summary ->
+                            val isOk = summary.healthy && summary.errorMessage == null
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (isOk) {
+                                    MaterialTheme.colorScheme.primaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.errorContainer
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(
+                                        text = if (isOk) {
+                                            "Connexion PR.social réussie"
+                                        } else {
+                                            summary.errorMessage ?: "Échec de connexion PR.social"
+                                        },
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = if (isOk) {
+                                            MaterialTheme.colorScheme.onPrimaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.onErrorContainer
+                                        }
+                                    )
+                                    if (isOk) {
+                                        Text(
+                                            text = "${summary.supportedServicesCount} services IG/TikTok/X actifs • ${summary.accountsCount} compte(s) liés",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                                        )
+                                        if (summary.instagramAccounts.isNotEmpty()) {
+                                            Text(
+                                                text = "Instagram : ${summary.instagramAccounts.joinToString(", ")}",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                                            )
+                                        }
+                                        if (summary.tiktokAccounts.isNotEmpty()) {
+                                            Text(
+                                                text = "TikTok : ${summary.tiktokAccounts.joinToString(", ")}",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                                            )
+                                        }
+                                        if (summary.twitterAccounts.isNotEmpty()) {
+                                            Text(
+                                                text = "X (Twitter) : ${summary.twitterAccounts.joinToString(", ")}",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                                            )
+                                        }
+                                        summary.accountsWarning?.let { warning ->
+                                            Text(
+                                                text = warning,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.error
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    SettingsSectionCard(
+                        title = stringResource(id = R.string.settings_section_strategy),
+                        icon = Icons.Rounded.Tune
+                    ) {
+                        val parsedCapPreview = dailyCapText.toIntOrNull()?.coerceIn(0, 2000) ?: initialSettings.prSocialDailyCap
+                        PrSocialTodayCounterCard(
+                            dailyCount = initialSettings.prSocialDailyCount,
+                            dailyCap = parsedCapPreview,
+                            resetConfirmed = resetConfirmed,
+                            onResetClick = {
+                                onResetDailyCount()
+                                resetConfirmed = true
+                            }
+                        )
+
+                        OutlinedTextField(
+                            value = dailyCapText,
+                            onValueChange = { raw -> dailyCapText = raw.filter { it.isDigit() }.take(4) },
+                            label = { Text(stringResource(id = R.string.pr_api_daily_cap_label)) },
+                            placeholder = { Text("100") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            supportingText = {
+                                Text(stringResource(id = R.string.pr_api_daily_cap_hint))
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("pr_api_daily_cap_input")
+                        )
+
+                        DailyCapQuickChips(
+                            selectedCap = parsedCapPreview,
+                            onSelectCap = { preset -> dailyCapText = preset.toString() }
+                        )
+
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = stringResource(id = R.string.pr_api_task_filter_label),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                val options = listOf(
+                                    Triple(PrTaskFilterMode.ALL, R.string.pr_api_filter_all, "pr_api_filter_all"),
+                                    Triple(PrTaskFilterMode.FOLLOW_ONLY, R.string.pr_api_filter_follow, "pr_api_filter_follow"),
+                                    Triple(PrTaskFilterMode.LIKE_ONLY, R.string.pr_api_filter_like, "pr_api_filter_like")
+                                )
+                                options.forEach { (mode, labelRes, tag) ->
+                                    val selected = taskFilterMode == mode
+                                    Surface(
+                                        onClick = { taskFilterMode = mode },
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = if (selected) {
+                                            MaterialTheme.colorScheme.primaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.surface
+                                        },
+                                        border = BorderStroke(
+                                            1.dp,
+                                            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                                        ),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(48.dp)
+                                            .testTag(tag)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 4.dp)) {
+                                            Text(
+                                                text = stringResource(id = labelRes),
+                                                style = MaterialTheme.typography.labelMedium,
+                                                maxLines = 1,
+                                                color = if (selected) {
+                                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            if (taskFilterMode == PrTaskFilterMode.LIKE_ONLY) {
+                                Text(
+                                    text = stringResource(id = R.string.pr_api_filter_like_hint),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
                             }
                         }
                     }
@@ -672,122 +710,24 @@ private fun PrSocialApiConfigScreen(
                         Text(stringResource(id = R.string.pr_api_save_button))
                     }
 
-                    OutlinedButton(
-                        onClick = {
-                            if (!isCheckingUpdate) {
-                                isCheckingUpdate = true
-                                updateResult = null
-                                scope.launch {
-                                    updateResult = AppUpdateChecker.checkLatestRelease(context, force = true)
-                                    isCheckingUpdate = false
-                                }
-                            }
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .testTag("app_update_check_button")
+                    SettingsSectionCard(
+                        title = stringResource(id = R.string.settings_section_updates),
+                        icon = Icons.Rounded.SystemUpdate
                     ) {
-                        if (isCheckingUpdate) {
-                            CircularProgressIndicator(
-                                strokeWidth = 2.dp,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(stringResource(id = R.string.app_update_checking))
-                        } else {
-                            Icon(
-                                imageVector = Icons.Rounded.SystemUpdate,
-                                contentDescription = stringResource(id = R.string.app_update_check_button),
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(stringResource(id = R.string.app_update_check_button))
-                        }
-                    }
-
-                    Text(
-                        text = stringResource(id = R.string.app_update_version_label, BuildConfig.VERSION_NAME),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.align(Alignment.CenterHorizontally)
-                    )
-
-                    updateResult?.let { result ->
-                        when (result) {
-                            is AppUpdateChecker.UpdateCheckResult.UpdateAvailable -> {
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = MaterialTheme.colorScheme.primaryContainer,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Column(
-                                        modifier = Modifier.padding(12.dp),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        val titleText = stringResource(
-                                            id = R.string.app_update_available_title,
-                                            result.latestVersion
-                                        ) + (result.apkSizeMb?.let { " ($it)" } ?: "")
-                                        Text(
-                                            text = titleText,
-                                            style = MaterialTheme.typography.labelLarge,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                                        )
-                                        Text(
-                                            text = stringResource(id = R.string.app_update_conflict_hint),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                                        )
-                                        Button(
-                                            onClick = {
-                                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(result.downloadUrl)).apply {
-                                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                                }
-                                                runCatching { context.startActivity(intent) }
-                                            },
-                                            shape = RoundedCornerShape(10.dp),
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(48.dp)
-                                                .testTag("app_update_download_button")
-                                        ) {
-                                            Text(stringResource(id = R.string.app_update_download_button))
-                                        }
+                        AppUpdateSettingsCard(
+                            isCheckingUpdate = isCheckingUpdate,
+                            updateResult = updateResult,
+                            onCheckUpdate = {
+                                if (!isCheckingUpdate) {
+                                    isCheckingUpdate = true
+                                    updateResult = null
+                                    scope.launch {
+                                        updateResult = AppUpdateChecker.checkLatestRelease(context, force = true)
+                                        isCheckingUpdate = false
                                     }
                                 }
                             }
-                            is AppUpdateChecker.UpdateCheckResult.UpToDate -> {
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = MaterialTheme.colorScheme.surfaceVariant,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Text(
-                                        text = stringResource(id = R.string.app_update_up_to_date, result.latestVersion),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(12.dp)
-                                    )
-                                }
-                            }
-                            is AppUpdateChecker.UpdateCheckResult.Error -> {
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = MaterialTheme.colorScheme.errorContainer,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Text(
-                                        text = result.message,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onErrorContainer,
-                                        modifier = Modifier.padding(12.dp)
-                                    )
-                                }
-                            }
-                        }
+                        )
                     }
 
                     TextButton(

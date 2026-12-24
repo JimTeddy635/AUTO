@@ -49,4 +49,13 @@
     <string name="mandatory_update_new_label">Requise</string>
     <string name="mandatory_update_retry_button">Vérifier à nouveau</string>
     <string name="mandatory_update_download_error">Impossible d\'ouvrir le lien de téléchargement.</string>
+    <string name="settings_section_connection">Connexion &amp; Comptes</string>
+    <string name="settings_section_strategy">Limites &amp; Types de tâches</string>
+    <string name="settings_section_updates">Version &amp; Mises à jour</string>
+    <string name="settings_cap_unlimited">Illimité</string>
+    <string name="settings_today_progress_title">Progression du jour</string>
+    <string name="settings_today_reset_button">Réinitialiser</string>
+    <string name="settings_today_reset_done">Compteur du jour remis à 0.</string>
+    <string name="settings_auto_update_active">MAJ obligatoire active</string>
+    <string name="settings_all_releases_button">Voir toutes les versions</string>
 </resources>
