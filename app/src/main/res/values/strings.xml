@@ -35,4 +35,11 @@
     <string name="pr_api_filter_follow">Abonnements</string>
     <string name="pr_api_filter_like">J\'aime seuls</string>
     <string name="pr_api_filter_like_hint">Exécute uniquement les tâches J\'aime (aucun abonnement effectué).</string>
+    <string name="app_update_check_button">Vérifier les mises à jour</string>
+    <string name="app_update_checking">Vérification...</string>
+    <string name="app_update_download_button">Télécharger la mise à jour</string>
+    <string name="app_update_version_label">Version installée : v%1$s</string>
+    <string name="app_update_available_title">Nouvelle version v%1$s disponible</string>
+    <string name="app_update_up_to_date">Vous avez déjà la dernière version (v%1$s).</string>
+    <string name="app_update_conflict_hint">Si Android affiche un conflit de signature lors d\'une ancienne installation, désinstallez l\'ancienne version une seule fois.</string>
 </resources>

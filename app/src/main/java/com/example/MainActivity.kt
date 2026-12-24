@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.AccessibilityNew
 import androidx.compose.material.icons.rounded.Api
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
@@ -73,6 +74,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import com.example.automation.AppUpdateChecker
 import com.example.automation.AutoClickLoopCoordinator
 import com.example.automation.PrSocialApiClient
 import com.example.automation.configureAppCheck
@@ -251,8 +253,11 @@ private fun PrSocialApiConfigScreen(
     var dailyCapText by remember { mutableStateOf(initialSettings.prSocialDailyCap.toString()) }
     var taskFilterMode by remember { mutableStateOf(initialSettings.prSocialTaskFilterMode) }
     var tokenVisible by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     var isTesting by remember { mutableStateOf(false) }
     var testSummary by remember { mutableStateOf<PrSocialApiClient.ConnectionSummary?>(null) }
+    var isCheckingUpdate by remember { mutableStateOf(false) }
+    var updateResult by remember { mutableStateOf<AppUpdateChecker.UpdateCheckResult?>(null) }
 
     LaunchedEffect(
         initialSettings.prSocialApiToken,
@@ -615,6 +620,124 @@ private fun PrSocialApiConfigScreen(
                             .testTag("pr_api_save_button")
                     ) {
                         Text(stringResource(id = R.string.pr_api_save_button))
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            if (!isCheckingUpdate) {
+                                isCheckingUpdate = true
+                                updateResult = null
+                                scope.launch {
+                                    updateResult = AppUpdateChecker.checkLatestRelease()
+                                    isCheckingUpdate = false
+                                }
+                            }
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("app_update_check_button")
+                    ) {
+                        if (isCheckingUpdate) {
+                            CircularProgressIndicator(
+                                strokeWidth = 2.dp,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(stringResource(id = R.string.app_update_checking))
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.SystemUpdate,
+                                contentDescription = stringResource(id = R.string.app_update_check_button),
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(stringResource(id = R.string.app_update_check_button))
+                        }
+                    }
+
+                    Text(
+                        text = stringResource(id = R.string.app_update_version_label, BuildConfig.VERSION_NAME),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.align(Alignment.CenterHorizontally)
+                    )
+
+                    updateResult?.let { result ->
+                        when (result) {
+                            is AppUpdateChecker.UpdateCheckResult.UpdateAvailable -> {
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        val titleText = stringResource(
+                                            id = R.string.app_update_available_title,
+                                            result.latestVersion
+                                        ) + (result.apkSizeMb?.let { " ($it)" } ?: "")
+                                        Text(
+                                            text = titleText,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                                        )
+                                        Text(
+                                            text = stringResource(id = R.string.app_update_conflict_hint),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                                        )
+                                        Button(
+                                            onClick = {
+                                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(result.downloadUrl)).apply {
+                                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                                }
+                                                runCatching { context.startActivity(intent) }
+                                            },
+                                            shape = RoundedCornerShape(10.dp),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(48.dp)
+                                                .testTag("app_update_download_button")
+                                        ) {
+                                            Text(stringResource(id = R.string.app_update_download_button))
+                                        }
+                                    }
+                                }
+                            }
+                            is AppUpdateChecker.UpdateCheckResult.UpToDate -> {
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.surfaceVariant,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        text = stringResource(id = R.string.app_update_up_to_date, result.latestVersion),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(12.dp)
+                                    )
+                                }
+                            }
+                            is AppUpdateChecker.UpdateCheckResult.Error -> {
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.errorContainer,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        text = result.message,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onErrorContainer,
+                                        modifier = Modifier.padding(12.dp)
+                                    )
+                                }
+                            }
+                        }
                     }
 
                     TextButton(
