@@ -86,6 +86,8 @@ jobs:
               -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US"
           fi
+          echo "Active keystore SHA-256:"
+          keytool -list -keystore debug.keystore -storepass android 2>/dev/null | grep -i "SHA-256" || true
 
       - name: Set release version from run number (CI only)
         run: |
