@@ -42,6 +42,18 @@ enum class RobotMode {
     VIDEO_LOOP
 }
 
+enum class PrTaskFilterMode(val label: String) {
+    ALL("Toutes"),
+    FOLLOW_ONLY("Abonnements"),
+    LIKE_ONLY("J'aime");
+
+    fun next(): PrTaskFilterMode = when (this) {
+        ALL -> FOLLOW_ONLY
+        FOLLOW_ONLY -> LIKE_ONLY
+        LIKE_ONLY -> ALL
+    }
+}
+
 enum class MicroTaskAction(val shortLabel: String) {
     TAP("Clic cible"),
     SCREENSHOT("Capture"),
@@ -88,6 +100,7 @@ data class RecognitionSettings(
     val smartAutoCadenceSeconds: Int = 0,
     val smartAutoAllowScreenshots: Boolean = true,
     val smartAutoSubscriptionOnly: Boolean = false,
+    val prSocialTaskFilterMode: PrTaskFilterMode = PrTaskFilterMode.ALL,
     val prSocialApiEnabled: Boolean = false,
     val prSocialApiToken: String = "",
     val prSocialInstagramAccount: String = "",
@@ -201,6 +214,7 @@ class SettingsRepository(private val context: Context) {
         val SMART_AUTO_CADENCE_SECONDS = intPreferencesKey("smart_auto_cadence_sec")
         val SMART_AUTO_ALLOW_SCREENSHOTS = booleanPreferencesKey("smart_auto_allow_screenshots")
         val SMART_AUTO_SUBSCRIPTION_ONLY = booleanPreferencesKey("smart_auto_sub_only_v3")
+        val PR_SOCIAL_TASK_FILTER_MODE = stringPreferencesKey("pr_social_task_filter_mode")
         val PR_SOCIAL_API_ENABLED = booleanPreferencesKey("pr_social_api_enabled")
         val PR_SOCIAL_API_TOKEN = stringPreferencesKey("pr_social_api_token")
         val PR_SOCIAL_INSTAGRAM_ACCOUNT = stringPreferencesKey("pr_social_instagram_account")
@@ -266,6 +280,10 @@ class SettingsRepository(private val context: Context) {
         }
 
             val defaultToken = defaultBuildConfigPrSocialToken()
+            val legacySubOnly = prefs[Keys.SMART_AUTO_SUBSCRIPTION_ONLY] ?: false
+            val resolvedTaskFilter = prefs[Keys.PR_SOCIAL_TASK_FILTER_MODE]?.let { raw ->
+                runCatching { PrTaskFilterMode.valueOf(raw) }.getOrNull()
+            } ?: if (legacySubOnly) PrTaskFilterMode.FOLLOW_ONLY else PrTaskFilterMode.ALL
             RecognitionSettings(
                 confidenceThreshold = (prefs[Keys.CONFIDENCE_THRESHOLD] ?: 0.75f).coerceIn(0.50f, 0.95f),
                 multiScaleEnabled = prefs[Keys.MULTI_SCALE_ENABLED] ?: true,
@@ -293,7 +311,8 @@ class SettingsRepository(private val context: Context) {
                 microTaskCycleDelaySeconds = (prefs[Keys.MICRO_CYCLE_DELAY_SECONDS] ?: 5).coerceIn(0, 600),
                 smartAutoCadenceSeconds = (prefs[Keys.SMART_AUTO_CADENCE_SECONDS] ?: 0).coerceIn(0, 15),
                 smartAutoAllowScreenshots = prefs[Keys.SMART_AUTO_ALLOW_SCREENSHOTS] ?: true,
-                smartAutoSubscriptionOnly = prefs[Keys.SMART_AUTO_SUBSCRIPTION_ONLY] ?: false,
+                smartAutoSubscriptionOnly = (resolvedTaskFilter == PrTaskFilterMode.FOLLOW_ONLY),
+                prSocialTaskFilterMode = resolvedTaskFilter,
                 prSocialApiEnabled = true,
                 prSocialApiToken = (prefs[Keys.PR_SOCIAL_API_TOKEN]?.takeIf { it.isNotBlank() } ?: defaultToken),
             prSocialInstagramAccount = prefs[Keys.PR_SOCIAL_INSTAGRAM_ACCOUNT] ?: "",
@@ -449,6 +468,18 @@ class SettingsRepository(private val context: Context) {
     suspend fun updateSmartAutoSubscriptionOnly(subscriptionOnly: Boolean) {
         context.settingsDataStore.edit { prefs ->
             prefs[Keys.SMART_AUTO_SUBSCRIPTION_ONLY] = subscriptionOnly
+            prefs[Keys.PR_SOCIAL_TASK_FILTER_MODE] = if (subscriptionOnly) {
+                PrTaskFilterMode.FOLLOW_ONLY.name
+            } else {
+                PrTaskFilterMode.ALL.name
+            }
+        }
+    }
+
+    suspend fun updatePrSocialTaskFilterMode(mode: PrTaskFilterMode) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.PR_SOCIAL_TASK_FILTER_MODE] = mode.name
+            prefs[Keys.SMART_AUTO_SUBSCRIPTION_ONLY] = (mode == PrTaskFilterMode.FOLLOW_ONLY)
         }
     }
 

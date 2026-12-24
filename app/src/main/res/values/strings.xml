@@ -30,4 +30,9 @@
     <string name="pr_api_close_button">Fermer</string>
     <string name="pr_api_daily_cap_label">Plafond par jour (tâches PR.social)</string>
     <string name="pr_api_daily_cap_hint">0 = illimité. Quand atteint, pause automatique jusqu\'à minuit.</string>
+    <string name="pr_api_task_filter_label">Types de tâches</string>
+    <string name="pr_api_filter_all">Abo + J\'aime</string>
+    <string name="pr_api_filter_follow">Abonnements</string>
+    <string name="pr_api_filter_like">J\'aime seuls</string>
+    <string name="pr_api_filter_like_hint">Exécute uniquement les tâches J\'aime (aucun abonnement effectué).</string>
 </resources>

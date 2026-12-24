@@ -11,6 +11,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
+import com.example.storage.PrTaskFilterMode
 import com.example.storage.RecognitionSettings
 import com.example.storage.SettingsRepository
 import kotlinx.coroutines.CancellationException
@@ -212,6 +213,7 @@ object PrSocialBackgroundExecutor {
         var wasFallbackActive = false
 
         var lastSubscriptionOnly = initial.smartAutoSubscriptionOnly
+        var lastTaskFilterMode = initial.prSocialTaskFilterMode
         var lastIgAccount = PrSocialApiClient.normalizeAccountIdentity(initial.prSocialInstagramAccount)
         var lastTtAccount = PrSocialApiClient.normalizeAccountIdentity(initial.prSocialTikTokAccount)
         var lastXAccount = PrSocialApiClient.normalizeAccountIdentity(initial.prSocialXAccount)
@@ -296,12 +298,16 @@ object PrSocialBackgroundExecutor {
             val normCurTt = PrSocialApiClient.normalizeAccountIdentity(current.prSocialTikTokAccount)
             val normCurX = PrSocialApiClient.normalizeAccountIdentity(current.prSocialXAccount)
             if (current.smartAutoSubscriptionOnly != lastSubscriptionOnly ||
+                current.prSocialTaskFilterMode != lastTaskFilterMode ||
                 normCurIg != lastIgAccount ||
                 normCurTt != lastTtAccount ||
                 normCurX != lastXAccount
             ) {
+                val filterChanged = current.prSocialTaskFilterMode != lastTaskFilterMode ||
+                    current.smartAutoSubscriptionOnly != lastSubscriptionOnly
                 val accountChanged = normCurIg != lastIgAccount || normCurTt != lastTtAccount || normCurX != lastXAccount
                 lastSubscriptionOnly = current.smartAutoSubscriptionOnly
+                lastTaskFilterMode = current.prSocialTaskFilterMode
                 lastIgAccount = normCurIg
                 lastTtAccount = normCurTt
                 lastXAccount = normCurX
@@ -323,9 +329,20 @@ object PrSocialBackgroundExecutor {
                     accounts = accounts,
                     settings = current
                 )
-                if (refreshed.isNotEmpty()) {
+                if (refreshed.isNotEmpty() || filterChanged) {
                     targets = refreshed
                     targetIndex = 0
+                    if (filterChanged && !accountChanged) {
+                        val label = when (current.prSocialTaskFilterMode) {
+                            PrTaskFilterMode.LIKE_ONLY -> "J'aime seuls"
+                            PrTaskFilterMode.FOLLOW_ONLY -> "Abonnements"
+                            PrTaskFilterMode.ALL -> "Abo + J'aime"
+                        }
+                        AutoClickLoopCoordinator.updateRunningState(
+                            running = true,
+                            message = "Filtre mis à jour : $label"
+                        )
+                    }
                     if (accountChanged) {
                         val igC = targets.count { it.platform == PrSocialApiClient.ApiPlatform.INSTAGRAM }
                         val ttC = targets.count { it.platform == PrSocialApiClient.ApiPlatform.TIKTOK }
@@ -544,6 +561,7 @@ object PrSocialBackgroundExecutor {
                                 PrSocialApiClient.normalizeAccountIdentity(latest.prSocialTikTokAccount) != lastTtAccount ||
                                 PrSocialApiClient.normalizeAccountIdentity(latest.prSocialXAccount) != lastXAccount ||
                                 latest.smartAutoSubscriptionOnly != lastSubscriptionOnly ||
+                                latest.prSocialTaskFilterMode != lastTaskFilterMode ||
                                 latest.prSocialApiToken.trim() != activeToken
                             )
                     ) {
@@ -1615,8 +1633,14 @@ object PrSocialBackgroundExecutor {
         accounts: List<PrSocialApiClient.PrAccountInfo>,
         settings: RecognitionSettings
     ): List<ApiTaskTarget> {
-        // Inclut toujours FOLLOW et LIKE afin de basculer automatiquement si une action atteint sa limite
-        val allowedKinds = setOf(PrSocialApiClient.ApiTaskKind.FOLLOW, PrSocialApiClient.ApiTaskKind.LIKE)
+        // Mode LIKE_ONLY : strictement J'aime uniquement (aucun Follow exécuté)
+        val isLikeOnly = settings.prSocialTaskFilterMode == PrTaskFilterMode.LIKE_ONLY
+        val isFollowMode = settings.prSocialTaskFilterMode == PrTaskFilterMode.FOLLOW_ONLY
+        val allowedKinds = if (isLikeOnly) {
+            setOf(PrSocialApiClient.ApiTaskKind.LIKE)
+        } else {
+            setOf(PrSocialApiClient.ApiTaskKind.FOLLOW, PrSocialApiClient.ApiTaskKind.LIKE)
+        }
 
         val igAccount = PrSocialApiClient.normalizeAccountIdentity(settings.prSocialInstagramAccount).ifBlank {
             accounts.firstOrNull {
@@ -1669,7 +1693,7 @@ object PrSocialBackgroundExecutor {
                     rewardUsd = it.rewardUsd,
                     available = it.available,
                     delaySec = it.delaySec,
-                    isFallback = settings.smartAutoSubscriptionOnly && it.taskKind == PrSocialApiClient.ApiTaskKind.LIKE
+                    isFallback = isFollowMode && it.taskKind == PrSocialApiClient.ApiTaskKind.LIKE
                 )
             }
         } else emptyList()
@@ -1692,7 +1716,7 @@ object PrSocialBackgroundExecutor {
                     rewardUsd = it.rewardUsd,
                     available = it.available,
                     delaySec = it.delaySec,
-                    isFallback = settings.smartAutoSubscriptionOnly && it.taskKind == PrSocialApiClient.ApiTaskKind.LIKE
+                    isFallback = isFollowMode && it.taskKind == PrSocialApiClient.ApiTaskKind.LIKE
                 )
             }
         } else emptyList()
@@ -1715,7 +1739,7 @@ object PrSocialBackgroundExecutor {
                     rewardUsd = it.rewardUsd,
                     available = it.available,
                     delaySec = it.delaySec,
-                    isFallback = settings.smartAutoSubscriptionOnly && it.taskKind == PrSocialApiClient.ApiTaskKind.LIKE
+                    isFallback = isFollowMode && it.taskKind == PrSocialApiClient.ApiTaskKind.LIKE
                 )
             }
         } else emptyList()

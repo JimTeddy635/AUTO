@@ -76,6 +76,7 @@ import androidx.lifecycle.lifecycleScope
 import com.example.automation.AutoClickLoopCoordinator
 import com.example.automation.PrSocialApiClient
 import com.example.automation.configureAppCheck
+import com.example.storage.PrTaskFilterMode
 import com.example.storage.RecognitionSettings
 import com.example.storage.SettingsRepository
 import com.example.ui.theme.AutoClickVideoTheme
@@ -135,7 +136,7 @@ class MainActivity : ComponentActivity() {
                 if (showPrApiConfig) {
                     PrSocialApiConfigScreen(
                         initialSettings = savedSettings,
-                        onSaveAndReturn = { token, igAccount, ttAccount, xAccount, dailyCap ->
+                        onSaveAndReturn = { token, igAccount, ttAccount, xAccount, dailyCap, taskFilterMode ->
                             lifecycleScope.launch {
                                 settingsRepo.updatePrSocialApiEnabled(true)
                                 settingsRepo.updatePrSocialApiToken(token)
@@ -143,6 +144,7 @@ class MainActivity : ComponentActivity() {
                                 settingsRepo.updatePrSocialTikTokAccount(ttAccount)
                                 settingsRepo.updatePrSocialXAccount(xAccount)
                                 settingsRepo.updatePrSocialDailyCap(dailyCap)
+                                settingsRepo.updatePrSocialTaskFilterMode(taskFilterMode)
                                 configurePrApiState.value = false
                                 if (AutoClickLoopCoordinator.isAccessibilityConnected.value) {
                                     scheduleOverlayShowAndClose()
@@ -236,7 +238,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun PrSocialApiConfigScreen(
     initialSettings: RecognitionSettings,
-    onSaveAndReturn: (String, String, String, String, Int) -> Unit,
+    onSaveAndReturn: (String, String, String, String, Int, PrTaskFilterMode) -> Unit,
     onClose: () -> Unit
 ) {
     BackHandler(onBack = onClose)
@@ -247,6 +249,7 @@ private fun PrSocialApiConfigScreen(
     var ttAccount by remember { mutableStateOf(initialSettings.prSocialTikTokAccount) }
     var xAccount by remember { mutableStateOf(initialSettings.prSocialXAccount) }
     var dailyCapText by remember { mutableStateOf(initialSettings.prSocialDailyCap.toString()) }
+    var taskFilterMode by remember { mutableStateOf(initialSettings.prSocialTaskFilterMode) }
     var tokenVisible by remember { mutableStateOf(false) }
     var isTesting by remember { mutableStateOf(false) }
     var testSummary by remember { mutableStateOf<PrSocialApiClient.ConnectionSummary?>(null) }
@@ -256,20 +259,23 @@ private fun PrSocialApiConfigScreen(
         initialSettings.prSocialInstagramAccount,
         initialSettings.prSocialTikTokAccount,
         initialSettings.prSocialXAccount,
-        initialSettings.prSocialDailyCap
+        initialSettings.prSocialDailyCap,
+        initialSettings.prSocialTaskFilterMode
     ) {
         if (!initializedFromPrefs &&
             (initialSettings.prSocialApiToken.isNotBlank() ||
                 initialSettings.prSocialInstagramAccount.isNotBlank() ||
                 initialSettings.prSocialTikTokAccount.isNotBlank() ||
                 initialSettings.prSocialXAccount.isNotBlank() ||
-                initialSettings.prSocialDailyCap != 100)
+                initialSettings.prSocialDailyCap != 100 ||
+                initialSettings.prSocialTaskFilterMode != PrTaskFilterMode.ALL)
         ) {
             apiToken = initialSettings.prSocialApiToken
             igAccount = initialSettings.prSocialInstagramAccount
             ttAccount = initialSettings.prSocialTikTokAccount
             xAccount = initialSettings.prSocialXAccount
             dailyCapText = initialSettings.prSocialDailyCap.toString()
+            taskFilterMode = initialSettings.prSocialTaskFilterMode
             initializedFromPrefs = true
         }
     }
@@ -409,6 +415,67 @@ private fun PrSocialApiConfigScreen(
                             .testTag("pr_api_daily_cap_input")
                     )
 
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = stringResource(id = R.string.pr_api_task_filter_label),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            val options = listOf(
+                                Triple(PrTaskFilterMode.ALL, R.string.pr_api_filter_all, "pr_api_filter_all"),
+                                Triple(PrTaskFilterMode.FOLLOW_ONLY, R.string.pr_api_filter_follow, "pr_api_filter_follow"),
+                                Triple(PrTaskFilterMode.LIKE_ONLY, R.string.pr_api_filter_like, "pr_api_filter_like")
+                            )
+                            options.forEach { (mode, labelRes, tag) ->
+                                val selected = taskFilterMode == mode
+                                Surface(
+                                    onClick = { taskFilterMode = mode },
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = if (selected) {
+                                        MaterialTheme.colorScheme.primaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceVariant
+                                    },
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                                    ),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
+                                        .testTag(tag)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 4.dp)) {
+                                        Text(
+                                            text = stringResource(id = labelRes),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            maxLines = 1,
+                                            color = if (selected) {
+                                                MaterialTheme.colorScheme.onPrimaryContainer
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        if (taskFilterMode == PrTaskFilterMode.LIKE_ONLY) {
+                            Text(
+                                text = stringResource(id = R.string.pr_api_filter_like_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+
                     OutlinedButton(
                         onClick = {
                             if (!isTesting) {
@@ -535,7 +602,7 @@ private fun PrSocialApiConfigScreen(
                     Button(
                         onClick = {
                             val parsedCap = dailyCapText.toIntOrNull()?.coerceIn(0, 2000) ?: 100
-                            onSaveAndReturn(apiToken, igAccount, ttAccount, xAccount, parsedCap)
+                            onSaveAndReturn(apiToken, igAccount, ttAccount, xAccount, parsedCap, taskFilterMode)
                         },
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(

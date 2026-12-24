@@ -3,86 +3,288 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AutoClick Video — Téléchargement direct</title>
-  <meta name="description" content="Téléchargez directement l'application Android AutoClick Video (APK) et l'extension Chrome PR.social Auto API depuis GitHub." />
+  <title>AutoClick Video — Téléchargement officiel Android &amp; Chrome</title>
+  <meta name="description" content="Téléchargez directement AutoClick Video pour Android (APK universel 32 &amp; 64 bits) et l’extension Chrome PR.social Auto API. Instagram, TikTok &amp; X." />
+  <meta property="og:title" content="AutoClick Video — Téléchargement officiel" />
+  <meta property="og:description" content="APK Android universel et extension Chrome PC pour automatiser vos tâches PR.social sur Instagram, TikTok et X." />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#05070d" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="ambient-glow" aria-hidden="true"></div>
-  <div class="ambient-grid" aria-hidden="true"></div>
+  <!-- Ambient Background Layers -->
+  <div class="ambient" aria-hidden="true">
+    <div class="aurora aurora-emerald"></div>
+    <div class="aurora aurora-indigo"></div>
+    <div class="aurora aurora-cyan"></div>
+    <div class="bg-grid"></div>
+    <div class="bg-vignette"></div>
+  </div>
 
-  <main class="container">
-    <!-- Header -->
-    <header class="topbar">
-      <div class="brand">
+  <!-- Sticky Navigation -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a class="brand" href="#top" aria-label="AutoClick Video Accueil">
         <div class="brand-mark" aria-hidden="true">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
             <path d="M13 2L4.5 13.2H11L10 22L19.5 10.2H13V2Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" fill="currentColor" fill-opacity="0.22"/>
           </svg>
         </div>
         <div class="brand-text">
-          <span class="brand-name">AutoClick Video</span>
-          <span class="brand-sub">PR.social Auto API • Officiel</span>
+          <span class="brand-name">AutoClick Video <span id="navVersionBadge" class="version-chip">v2.8</span></span>
+          <span class="brand-sub">PR.social Auto API</span>
+        </div>
+      </a>
+
+      <nav class="nav-links" aria-label="Navigation principale">
+        <a href="#telecharger">Télécharger</a>
+        <a href="#fonctionnalites">Fonctionnalités</a>
+        <a href="#installation">Installation</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a class="nav-github" href="https://github.com/JimTeddy635/AUTO" target="_blank" rel="noopener noreferrer" aria-label="Voir le dépôt GitHub">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.72.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.7 1.25 3.35.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.59.23 2.76.11 3.05.74.81 1.18 1.83 1.18 3.09 0 4.42-2.7 5.39-5.26 5.68.42.36.79 1.06.79 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>
+          </svg>
+          <span>GitHub</span>
+        </a>
+        <a class="nav-cta" href="#telecharger">Obtenir</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <!-- Hero Section -->
+    <section class="hero reveal">
+      <div id="releaseStatus" class="status-pill is-loading" role="status" aria-live="polite">
+        <span class="pill-dot"></span>
+        <span id="releaseStatusText">Vérification de la dernière version…</span>
+      </div>
+
+      <h1>
+        Automatisez vos tâches.<br />
+        <span class="gradient-text">Partout, sans Xender.</span>
+      </h1>
+
+      <p class="hero-desc">
+        Téléchargez l’<strong>APK Android universel</strong> complet et vérifié (32 &amp; 64 bits) ou l’<strong>extension Chrome PC</strong> pour piloter Instagram, TikTok et X en toute fluidité.
+      </p>
+
+      <div class="hero-actions">
+        <a id="heroApkBtn" class="btn btn-primary btn-lg" href="#telecharger">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span id="heroApkLabel">Télécharger l’APK</span>
+        </a>
+        <a class="btn btn-ghost btn-lg" href="#telecharger">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/>
+            <circle cx="12" cy="12" r="4"/>
+            <line x1="21.17" y1="8" x2="12" y2="8"/>
+            <line x1="3.95" y1="6.06" x2="8.54" y2="14"/>
+            <line x1="10.88" y1="21.94" x2="15.46" y2="14"/>
+          </svg>
+          <span>Extension Chrome PC</span>
+        </a>
+      </div>
+
+      <div class="hero-trust" aria-label="Garanties techniques">
+        <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg> Android 7.0 à 16</span>
+        <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg> Signatures v1 + v2</span>
+        <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg> Clé API locale</span>
+        <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg> Code public GitHub</span>
+      </div>
+
+      <!-- Product Preview Showcase -->
+      <div class="showcase" aria-label="Aperçu de l’application Android et de l’extension Chrome">
+        <div class="showcase-glow" aria-hidden="true"></div>
+
+        <!-- Chrome Extension Mockup -->
+        <div class="mock-browser">
+          <div class="mock-topbar">
+            <div class="mock-dots" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </div>
+            <div class="mock-url">PR.social Auto API • Extension Chrome v2.8</div>
+            <div class="mock-live"><span class="live-dot"></span> Actif</div>
+          </div>
+          <div class="mock-ext-body">
+            <div class="mock-ext-stat">
+              <div>
+                <div class="mock-eyebrow">AUJOURD’HUI</div>
+                <div class="mock-big">48 <span>tâches</span></div>
+                <div class="mock-bar"><div class="mock-bar-fill"></div></div>
+                <div class="mock-sub">48 / 100 plafond journalier</div>
+              </div>
+              <div class="mock-activity">
+                <div class="mock-badge-amber">BASCULE AUTO</div>
+                <div class="mock-activity-title">TikTok Abo : en cours…</div>
+                <div class="mock-sub">IG en repos • reprise vers 11:42</div>
+              </div>
+            </div>
+
+            <div class="mock-networks">
+              <div class="mock-net-chip is-ig">
+                <span class="net-tag">IG</span>
+                <div>
+                  <strong>Instagram</strong>
+                  <small>Repos • 11:42</small>
+                </div>
+              </div>
+              <div class="mock-net-chip is-tt">
+                <span class="net-tag">TT</span>
+                <div>
+                  <strong>TikTok</strong>
+                  <small>Actif • 14/25h</small>
+                </div>
+              </div>
+              <div class="mock-net-chip is-x">
+                <span class="net-tag">X</span>
+                <div>
+                  <strong>X (Twitter)</strong>
+                  <small>Prêt • Auto</small>
+                </div>
+              </div>
+            </div>
+
+            <div class="mock-controls">
+              <span class="mock-btn-start">▶ Démarrer</span>
+              <span class="mock-btn-stop">■ Arrêter</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Phone Mockup -->
+        <div class="mock-phone" aria-hidden="true">
+          <div class="mock-phone-notch"></div>
+          <div class="mock-phone-screen">
+            <div class="phone-header">
+              <div>
+                <div class="phone-app">AutoClick Video</div>
+                <div class="phone-sub">Console Android</div>
+              </div>
+              <span class="phone-pill">● En ligne</span>
+            </div>
+
+            <div class="phone-modes">
+              <span class="is-active">Tâches API</span>
+              <span>Vidéo</span>
+            </div>
+
+            <div class="phone-card">
+              <div class="phone-card-row">
+                <span>Rotation réseaux</span>
+                <span class="phone-ok">AUTO</span>
+              </div>
+              <div class="phone-nets">
+                <span>IG</span>
+                <span class="is-current">TT</span>
+                <span>X</span>
+              </div>
+            </div>
+
+            <div class="phone-card">
+              <div class="phone-card-row">
+                <span>Limite horaire</span>
+                <span class="phone-mono">19 / 25</span>
+              </div>
+              <div class="phone-progress"><div class="phone-progress-fill"></div></div>
+              <div class="phone-note">Bascule Abo ↔ J’aime active</div>
+            </div>
+
+            <div class="phone-cta">Lancer l’automatisation</div>
+          </div>
         </div>
       </div>
 
-      <a class="repo-link" href="https://github.com/JimTeddy635/AUTO" target="_blank" rel="noopener noreferrer">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.72.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.7 1.25 3.35.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.59.23 2.76.11 3.05.74.81 1.18 1.83 1.18 3.09 0 4.42-2.7 5.39-5.26 5.68.42.36.79 1.06.79 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>
-        </svg>
-        <span>GitHub</span>
-      </a>
-    </header>
+      <!-- Live Telemetry Strip -->
+      <div class="stats-strip" role="region" aria-label="Statistiques de version">
+        <div class="stat-item">
+          <span class="stat-label">Dernière version</span>
+          <strong class="stat-value mono" id="statVersion">—</strong>
+        </div>
+        <div class="stat-divider" aria-hidden="true"></div>
+        <div class="stat-item">
+          <span class="stat-label">Taille de l’APK</span>
+          <strong class="stat-value mono" id="statSize">Universel</strong>
+        </div>
+        <div class="stat-divider" aria-hidden="true"></div>
+        <div class="stat-item">
+          <span class="stat-label">Téléchargements</span>
+          <strong class="stat-value mono" id="statDownloads">—</strong>
+        </div>
+        <div class="stat-divider" aria-hidden="true"></div>
+        <div class="stat-item">
+          <span class="stat-label">Réseaux intégrés</span>
+          <strong class="stat-value">IG • TikTok • X</strong>
+        </div>
+      </div>
+    </section>
 
-    <!-- Hero -->
-    <section class="hero">
-      <span id="releaseStatus" class="status-pill is-loading" role="status" aria-live="polite">
-        <span class="pill-dot"></span>
-        <span id="releaseStatusText">Vérification de la dernière version…</span>
-      </span>
+    <!-- Download Hub -->
+    <section id="telecharger" class="section reveal">
+      <div class="section-head">
+        <span class="section-kicker">DISTRIBUTION DIRECTE</span>
+        <h2>Choisissez votre plateforme</h2>
+        <p>Fichiers compilés automatiquement depuis le dépôt officiel et servis sans compression.</p>
+      </div>
 
-      <h1>Téléchargement direct <span>sans Xender</span></h1>
-      <p class="hero-desc">
-        Télécharge le fichier <strong>.apk</strong> complet et intact directement sur ton téléphone Android, ou l’extension Chrome pour PC.
-      </p>
-
-      <!-- Download Cards -->
       <div class="downloads-grid">
-        <!-- Android APK -->
-        <article class="dl-card is-primary">
+        <!-- Android APK Card -->
+        <article class="dl-card is-primary spotlight-card">
+          <div class="card-badge">Recommandé mobile</div>
           <div class="dl-head">
             <div class="dl-icon android" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85a.637.637 0 0 0-.83.22l-1.88 3.24a11.46 11.46 0 0 0-8.94 0L5.65 5.67a.643.643 0 0 0-.87-.2c-.28.18-.37.54-.22.83L6.4 9.48A10.78 10.78 0 0 0 1 18h22a10.78 10.78 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/>
               </svg>
             </div>
             <div>
-              <h2>Application Android</h2>
-              <p class="dl-meta" id="apkMeta">Android 7.0+ • Universel (32 &amp; 64 bits)</p>
+              <h3>Application Android</h3>
+              <p class="dl-meta mono" id="apkMeta">Android 7.0+ • Universel (32 &amp; 64 bits)</p>
             </div>
           </div>
 
           <ul class="feature-list">
-            <li>Instagram, TikTok &amp; X (Twitter)</li>
-            <li>Bascule auto Abo ↔ J’aime &amp; entre réseaux</li>
-            <li>Plafond par jour &amp; reprise auto après erreur</li>
+            <li>Instagram, TikTok &amp; X (Twitter) intégrés</li>
+            <li>Bascule auto Abo ↔ J’aime &amp; rotation multi-réseaux</li>
+            <li>Modes <strong>Tâches API</strong> &amp; <strong>Vidéo</strong> optimisés</li>
+            <li>Re-signé v1 + v2 pour éviter « Application non installée »</li>
           </ul>
 
-          <a id="apkDownloadBtn" class="btn btn-primary is-disabled" href="https://github.com/JimTeddy635/AUTO/releases" target="_blank" rel="noopener noreferrer" aria-disabled="true">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-              <polyline points="7 10 12 15 17 10"/>
-              <line x1="12" y1="15" x2="12" y2="3"/>
-            </svg>
-            <span id="apkBtnLabel">Télécharger l’APK Android</span>
-          </a>
+          <div class="dl-actions">
+            <a id="apkDownloadBtn" class="btn btn-primary is-disabled" href="https://github.com/JimTeddy635/AUTO/releases" target="_blank" rel="noopener noreferrer" aria-disabled="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              <span id="apkBtnLabel">Télécharger l’APK Android</span>
+            </a>
+            <button id="copyApkBtn" class="btn btn-icon" type="button" title="Copier le lien de téléchargement" aria-label="Copier le lien de téléchargement APK">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+            </button>
+          </div>
+          <div class="dl-footnote" id="apkFootMeta">Prêt pour téléchargement direct depuis votre navigateur mobile.</div>
         </article>
 
-        <!-- Chrome Extension -->
-        <article class="dl-card">
+        <!-- Chrome Extension Card -->
+        <article class="dl-card is-secondary spotlight-card">
+          <div class="card-badge is-indigo">Ordinateur PC</div>
           <div class="dl-head">
             <div class="dl-icon chrome" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="10"/>
                 <circle cx="12" cy="12" r="4"/>
                 <line x1="21.17" y1="8" x2="12" y2="8"/>
@@ -91,64 +293,251 @@
               </svg>
             </div>
             <div>
-              <h2>Extension Chrome PC</h2>
-              <p class="dl-meta" id="extMeta">Manifest V3 • v2.7</p>
+              <h3>Extension Chrome PC</h3>
+              <p class="dl-meta mono" id="extMeta">Manifest V3 • v2.8</p>
             </div>
           </div>
 
           <ul class="feature-list">
-            <li>Supporte Instagram, TikTok &amp; X (Twitter)</li>
-            <li>Limites PR.social en direct &amp; heure de reprise</li>
-            <li>Fenêtre dédiée discrète &amp; pause à minuit</li>
+            <li>Instagram, TikTok &amp; X (Twitter) multi-comptes</li>
+            <li>Limites PR.social en direct &amp; heure exacte de reprise</li>
+            <li>Fenêtre dédiée discrète &amp; pause automatique à minuit</li>
+            <li>Recharge à chaud lors du changement de compte</li>
           </ul>
 
-          <a id="extDownloadBtn" class="btn btn-secondary" href="https://github.com/JimTeddy635/AUTO/archive/refs/heads/main.zip" target="_blank" rel="noopener noreferrer">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-              <polyline points="7 10 12 15 17 10"/>
-              <line x1="12" y1="15" x2="12" y2="3"/>
-            </svg>
-            <span id="extBtnLabel">Télécharger l’extension (.zip)</span>
-          </a>
+          <div class="dl-actions">
+            <a id="extDownloadBtn" class="btn btn-secondary" href="https://github.com/JimTeddy635/AUTO/archive/refs/heads/main.zip" target="_blank" rel="noopener noreferrer">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              <span id="extBtnLabel">Télécharger l’extension (.zip)</span>
+            </a>
+            <button id="copyExtBtn" class="btn btn-icon" type="button" title="Copier le lien de l’extension" aria-label="Copier le lien de téléchargement de l’extension">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+            </button>
+          </div>
+          <div class="dl-footnote" id="extFootMeta">Compatible Google Chrome, Brave, Edge &amp; Arc.</div>
         </article>
       </div>
 
-      <!-- Release Notice (shown dynamically when no release exists or repo is private) -->
-      <div id="releaseNotice" class="notice hidden"></div>
+      <!-- Dynamic Notice -->
+      <div id="releaseNotice" class="notice hidden" role="alert"></div>
+
+      <!-- Dynamic Release Notes -->
+      <details id="releaseNotesBox" class="changelog hidden">
+        <summary>
+          <span>Notes de version <strong id="changelogTag" class="mono"></strong></span>
+          <span class="chevron" aria-hidden="true">▾</span>
+        </summary>
+        <div id="changelogContent" class="changelog-body"></div>
+      </details>
     </section>
 
-    <!-- Installation Guide -->
-    <section class="guide-section">
-      <h2 class="section-title">Guide d’installation rapide</h2>
-      <div class="guide-grid">
-        <div class="guide-card">
-          <h3>📱 Sur Android (évite « Application non installée »)</h3>
-          <ol>
-            <li>Si une ancienne version est installée, <strong>désinstalle-la</strong> d’abord et garde au moins <strong>300 Mo libres</strong>.</li>
-            <li>Ouvre le fichier <strong>.apk</strong> téléchargé depuis ton dossier <em>Téléchargements</em>.</li>
-            <li>Si <strong>Play Protect</strong> affiche un avertissement, touche <em>Plus de détails → Installer quand même</em>.</li>
-            <li><strong>Android 13+</strong> : touche <em>AutoClick Video</em> dans <em>Accessibilité</em> une fois, puis ouvre <em>Infos appli → menu ⋮ → Autoriser les paramètres restreints</em>, et réactive l’accessibilité.</li>
-          </ol>
+    <!-- Bento Features Grid -->
+    <section id="fonctionnalites" class="section reveal">
+      <div class="section-head">
+        <span class="section-kicker">INGÉNIERIE SOIGNÉE</span>
+        <h2>Conçu pour tourner sans interruption</h2>
+        <p>Chaque détail a été pensé pour maximiser la fiabilité sur tous les téléphones et navigateurs.</p>
+      </div>
+
+      <div class="bento-grid">
+        <article class="bento-card bento-wide spotlight-card">
+          <div class="bento-icon emerald" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+            </svg>
+          </div>
+          <h3>Rotation multi-réseaux intelligente</h3>
+          <p>Dès qu’un compte Instagram, TikTok ou X atteint une pause horaire, le moteur bascule instantanément vers le réseau disponible suivant sans jamais rester bloqué.</p>
+          <div class="network-pills">
+            <span>Instagram</span>
+            <span>TikTok</span>
+            <span>X (Twitter)</span>
+          </div>
+        </article>
+
+        <article class="bento-card spotlight-card">
+          <div class="bento-icon cyan" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/>
+              <polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+            </svg>
+          </div>
+          <h3>Bascule Abo ↔ J’aime</h3>
+          <p>Alterne automatiquement entre abonnements et likes selon les quotas PR.social en temps réel.</p>
+        </article>
+
+        <article class="bento-card spotlight-card">
+          <div class="bento-icon indigo" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+          </div>
+          <h3>Compatibilité universelle</h3>
+          <p>Architecture complète 32 &amp; 64 bits (ARM &amp; x86) avec double signature v1 + v2 vérifiée automatiquement.</p>
+        </article>
+
+        <article class="bento-card spotlight-card">
+          <div class="bento-icon amber" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+            </svg>
+          </div>
+          <h3>Heure de reprise exacte</h3>
+          <p>Affiche l’heure précise de reprise et les compteurs horaires/journaliers en direct depuis l’API.</p>
+        </article>
+
+        <article class="bento-card bento-wide spotlight-card">
+          <div class="bento-icon rose" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+          </div>
+          <h3>Confidentialité totale &amp; zéro serveur tiers</h3>
+          <p>Votre clé API PR.social est enregistrée uniquement sur votre appareil ou votre navigateur. Aucune donnée personnelle n’est collectée par ce site.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Tabbed Installation Guide -->
+    <section id="installation" class="section reveal">
+      <div class="section-head">
+        <span class="section-kicker">MISE EN ROUTE</span>
+        <h2>Installation en 2 minutes</h2>
+        <p>Suivez les étapes adaptées à votre appareil pour une installation sans erreur.</p>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Guide par plateforme">
+        <button class="tab-btn is-active" type="button" role="tab" aria-selected="true" aria-controls="panel-android" id="tab-android">
+          Android (APK)
+        </button>
+        <button class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-chrome" id="tab-chrome">
+          PC (Google Chrome)
+        </button>
+      </div>
+
+      <div class="tab-panels">
+        <div id="panel-android" class="tab-panel is-active" role="tabpanel" aria-labelledby="tab-android">
+          <div class="steps-grid">
+            <div class="step-card">
+              <span class="step-num mono">01</span>
+              <h3>Préparez l’appareil</h3>
+              <p>Si une ancienne version est installée, <strong>désinstallez-la</strong> d’abord et gardez au moins <strong>300 Mo d’espace libre</strong>.</p>
+            </div>
+            <div class="step-card">
+              <span class="step-num mono">02</span>
+              <h3>Installez l’APK direct</h3>
+              <p>Ouvrez le fichier <code>.apk</code> depuis <em>Téléchargements</em>. Si votre navigateur demande l’autorisation, activez <em>Installer des applis inconnues</em>.</p>
+            </div>
+            <div class="step-card">
+              <span class="step-num mono">03</span>
+              <h3>Passez Play Protect</h3>
+              <p>Si un avertissement s’affiche, touchez <strong>Plus de détails → Installer quand même</strong>. L’app est hors Play Store mais compilée depuis le code public.</p>
+            </div>
+            <div class="step-card">
+              <span class="step-num mono">04</span>
+              <h3>Android 13+ (Accessibilité)</h3>
+              <p>Touchez <em>AutoClick Video</em> une fois dans <em>Accessibilité</em>, puis allez dans <strong>Infos appli → menu ⋮ → Autoriser les paramètres restreints</strong> et réactivez-la.</p>
+            </div>
+          </div>
         </div>
 
-        <div class="guide-card">
-          <h3>💻 Sur PC (Google Chrome)</h3>
-          <ol>
-            <li>Télécharge et <strong>décompresse</strong> l’archive <code>.zip</code> sur ton ordinateur.</li>
-            <li>Ouvre <code>chrome://extensions</code> dans Chrome puis active le <strong>Mode développeur</strong> en haut à droite.</li>
-            <li>Clique sur <strong>Charger l’extension non empaquetée</strong> et sélectionne le dossier décompressé contenant <code>manifest.json</code>.</li>
-            <li>Connecte-toi à Instagram, TikTok ou X dans Chrome, puis renseigne ta clé API dans <em>Réglages</em>.</li>
-          </ol>
+        <div id="panel-chrome" class="tab-panel" role="tabpanel" aria-labelledby="tab-chrome">
+          <div class="steps-grid">
+            <div class="step-card">
+              <span class="step-num mono">01</span>
+              <h3>Téléchargez et extrayez</h3>
+              <p>Téléchargez l’archive <code>.zip</code> puis <strong>décompressez-la</strong> dans un dossier permanent de votre ordinateur.</p>
+            </div>
+            <div class="step-card">
+              <span class="step-num mono">02</span>
+              <h3>Activez le Mode développeur</h3>
+              <p>Ouvrez <code>chrome://extensions</code> dans la barre d’adresse et activez <strong>Mode développeur</strong> en haut à droite.</p>
+            </div>
+            <div class="step-card">
+              <span class="step-num mono">03</span>
+              <h3>Chargez l’extension</h3>
+              <p>Cliquez sur <strong>Charger l’extension non empaquetée</strong> et choisissez le dossier qui contient directement <code>manifest.json</code>.</p>
+            </div>
+            <div class="step-card">
+              <span class="step-num mono">04</span>
+              <h3>Connectez vos comptes</h3>
+              <p>Connectez-vous à Instagram, TikTok ou X dans Chrome, ouvrez l’extension et collez votre clé API dans <em>Réglages</em>.</p>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
+    <!-- FAQ -->
+    <section id="faq" class="section reveal">
+      <div class="section-head">
+        <span class="section-kicker">QUESTIONS FRÉQUENTES</span>
+        <h2>Tout savoir avant d’installer</h2>
+      </div>
+
+      <div class="faq-list">
+        <details class="faq-item">
+          <summary>
+            <span>Pourquoi je voyais « Application non installée » avec Xender ?</span>
+            <span class="faq-plus" aria-hidden="true">+</span>
+          </summary>
+          <p>Lorsque Xender partage une application déjà installée via son onglet <em>Applications</em>, il altère ou découpe le paquet APK et sa signature. En téléchargeant le fichier <code>.apk</code> intact directement depuis cette page, l’installation fonctionne sur la grande majorité des téléphones Android 7.0+.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>
+            <span>Pourquoi Google Play Protect affiche-t-il un avertissement ?</span>
+            <span class="faq-plus" aria-hidden="true">+</span>
+          </summary>
+          <p>Play Protect avertit automatiquement pour toute application distribuée en dehors du Google Play Store. Touchez simplement <em>Plus de détails → Installer quand même</em>. Le code source et le processus de compilation sont publics sur GitHub.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>
+            <span>Comment mettre à jour sans conflit de signature ?</span>
+            <span class="faq-plus" aria-hidden="true">+</span>
+          </summary>
+          <p>Si l’installation d’une nouvelle version échoue avec un message de conflit, désinstallez l’ancienne version puis installez le nouvel APK téléchargé ici. Notez vos identifiants de compte si nécessaire avant la désinstallation.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>
+            <span>Ma clé API PR.social est-elle transmise ailleurs ?</span>
+            <span class="faq-plus" aria-hidden="true">+</span>
+          </summary>
+          <p>Non. Elle reste stockée localement dans l’application Android ou l’extension Chrome et sert uniquement à communiquer avec l’API officielle PR.social.</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- Footer -->
     <footer class="footer">
-      <span>Dépôt : <a href="https://github.com/JimTeddy635/AUTO" target="_blank" rel="noopener noreferrer">JimTeddy635/AUTO</a></span>
-      <span class="footer-dot">•</span>
-      <span id="releaseDateLabel">Dernière version via GitHub Releases</span>
+      <div class="footer-left">
+        <div class="footer-brand">
+          <span class="footer-mark" aria-hidden="true">⚡</span>
+          <strong>AutoClick Video</strong>
+        </div>
+        <span class="footer-copy" id="releaseDateLabel">Dernière version via GitHub Releases</span>
+      </div>
+
+      <div class="footer-links">
+        <a href="https://github.com/JimTeddy635/AUTO" target="_blank" rel="noopener noreferrer">Dépôt GitHub</a>
+        <a href="https://github.com/JimTeddy635/AUTO/releases" target="_blank" rel="noopener noreferrer">Toutes les versions</a>
+        <span class="edge-badge"><span class="edge-dot"></span> Cloudflare Pages</span>
+      </div>
     </footer>
   </main>
+
+  <!-- Toast Feedback -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="app.js"></script>
 </body>

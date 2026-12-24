@@ -12,6 +12,7 @@ const STORAGE_KEYS = {
   ttAccount: "pr_tt_account",
   xAccount: "pr_x_account",
   subscriptionOnly: "pr_sub_only",
+  taskFilterMode: "pr_task_filter_mode",
   minPauseSec: "pr_min_pause_sec",
   dailyCap: "pr_daily_cap",
   dailyCount: "pr_daily_count",
@@ -258,12 +259,20 @@ async function getConfig() {
   const dailyCap = rawCap === undefined || rawCap === null
     ? 100
     : Math.min(2000, Math.max(0, Math.round(Number(rawCap) || 0)));
-  return {
+    const rawFilter = data[STORAGE_KEYS.taskFilterMode];
+    const taskFilterMode =
+      rawFilter === "like" || rawFilter === "follow" || rawFilter === "all"
+        ? rawFilter
+        : data[STORAGE_KEYS.subscriptionOnly]
+          ? "follow"
+          : "all";
+    return {
     apiToken: PrSocialApi.sanitizeToken(data[STORAGE_KEYS.apiToken] || ""),
     igAccount: PrSocialApi.normalizeAccountIdentity(data[STORAGE_KEYS.igAccount] || ""),
     ttAccount: PrSocialApi.normalizeAccountIdentity(data[STORAGE_KEYS.ttAccount] || ""),
     xAccount: PrSocialApi.normalizeAccountIdentity(data[STORAGE_KEYS.xAccount] || ""),
-    subscriptionOnly: Boolean(data[STORAGE_KEYS.subscriptionOnly]),
+    subscriptionOnly: taskFilterMode === "follow",
+    taskFilterMode,
     minPauseSec: Math.min(30, Math.max(0, Number(data[STORAGE_KEYS.minPauseSec] || 0) || 0)),
     dailyCap,
     dailyCount,
@@ -302,8 +311,10 @@ async function setRuntime(patch, logIt = false) {
 }
 
 function buildAlternatingTargets(services, accounts, cfg) {
-  // Inclut toujours FOLLOW et LIKE pour permettre la bascule automatique quand une action atteint sa limite
-  const allowed = new Set(["FOLLOW", "LIKE"]);
+  // Mode "like" : strictement J'aime uniquement (aucun Follow). Sinon inclut FOLLOW et LIKE pour bascule auto.
+  const isLikeOnly = cfg.taskFilterMode === "like";
+  const isFollowMode = cfg.taskFilterMode === "follow";
+  const allowed = isLikeOnly ? new Set(["LIKE"]) : new Set(["FOLLOW", "LIKE"]);
   const igAccount =
     cfg.igAccount ||
     accounts.find((a) => a.platform === "INSTAGRAM" && a.available && a.isConfirmed)?.identity ||
@@ -339,7 +350,7 @@ function buildAlternatingTargets(services, accounts, cfg) {
           accountIdentity: igAccount,
           available: s.available ?? -1,
           delaySec: s.delaySec ?? 15,
-          isFallback: Boolean(cfg.subscriptionOnly && s.taskKind === "LIKE"),
+          isFallback: Boolean(isFollowMode && s.taskKind === "LIKE"),
           label: `IG ${s.taskKind === "LIKE" ? "J'aime" : "Abo"}`
         }))
     : [];
@@ -361,7 +372,7 @@ function buildAlternatingTargets(services, accounts, cfg) {
           accountIdentity: ttAccount,
           available: s.available ?? -1,
           delaySec: s.delaySec ?? 15,
-          isFallback: Boolean(cfg.subscriptionOnly && s.taskKind === "LIKE"),
+          isFallback: Boolean(isFollowMode && s.taskKind === "LIKE"),
           label: `TikTok ${s.taskKind === "LIKE" ? "J'aime" : "Abo"}`
         }))
     : [];
@@ -383,7 +394,7 @@ function buildAlternatingTargets(services, accounts, cfg) {
           accountIdentity: xAccount,
           available: s.available ?? -1,
           delaySec: s.delaySec ?? 15,
-          isFallback: Boolean(cfg.subscriptionOnly && s.taskKind === "LIKE"),
+          isFallback: Boolean(isFollowMode && s.taskKind === "LIKE"),
           label: `X ${s.taskKind === "LIKE" ? "J'aime" : "Abo"}`
         }))
     : [];
@@ -839,6 +850,7 @@ async function runLoop() {
   let targetIdx = 0;
   let activeToken = initial.apiToken;
   let lastSubOnly = initial.subscriptionOnly;
+  let lastTaskFilterMode = initial.taskFilterMode;
   let lastIgAccount = initial.igAccount;
   let lastTtAccount = initial.ttAccount;
   let lastXAccount = initial.xAccount;
@@ -940,15 +952,18 @@ async function runLoop() {
 
     if (
       cfg.subscriptionOnly !== lastSubOnly ||
+      cfg.taskFilterMode !== lastTaskFilterMode ||
       cfg.igAccount !== lastIgAccount ||
       cfg.ttAccount !== lastTtAccount ||
       cfg.xAccount !== lastXAccount
     ) {
+      const filterChanged = cfg.taskFilterMode !== lastTaskFilterMode || cfg.subscriptionOnly !== lastSubOnly;
       const accountChanged =
         cfg.igAccount !== lastIgAccount ||
         cfg.ttAccount !== lastTtAccount ||
         cfg.xAccount !== lastXAccount;
       lastSubOnly = cfg.subscriptionOnly;
+      lastTaskFilterMode = cfg.taskFilterMode;
       lastIgAccount = cfg.igAccount;
       lastTtAccount = cfg.ttAccount;
       lastXAccount = cfg.xAccount;
@@ -970,10 +985,19 @@ async function runLoop() {
         }
       }
       const refreshed = buildAlternatingTargets(services, accounts, cfg);
-      if (refreshed.length > 0) {
+      if (refreshed.length > 0 || filterChanged) {
         targets = refreshed;
         targetIdx = 0;
         lastLoggedWaitKey = "";
+        if (filterChanged) {
+          const filterLabel =
+            cfg.taskFilterMode === "like"
+              ? "J'aime seuls"
+              : cfg.taskFilterMode === "follow"
+                ? "Abonnements"
+                : "Abo + J'aime";
+          await addLog(`Filtre mis à jour : ${filterLabel}`);
+        }
         if (accountChanged) {
           const sum = summarizeTargetsText(targets, cfg);
           await addLog(`Comptes mis à jour : ${sum.text}`);
@@ -1617,6 +1641,7 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
     changes[STORAGE_KEYS.ttAccount] ||
     changes[STORAGE_KEYS.xAccount] ||
     changes[STORAGE_KEYS.subscriptionOnly] ||
+    changes[STORAGE_KEYS.taskFilterMode] ||
     changes[STORAGE_KEYS.apiToken]
   ) {
     wakeWaitLoop = true;

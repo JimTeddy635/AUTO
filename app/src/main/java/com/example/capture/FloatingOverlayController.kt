@@ -25,6 +25,7 @@ import android.widget.TextView
 import com.example.automation.AutoClickLoopCoordinator
 import com.example.storage.MicroTaskAction
 import com.example.storage.MicroTaskStep
+import com.example.storage.PrTaskFilterMode
 import com.example.storage.RecognitionSettings
 import com.example.storage.RobotMode
 import com.example.storage.ScrollDirection
@@ -50,6 +51,7 @@ class FloatingOverlayController(
     private val onRobotModeChanged: (RobotMode) -> Unit,
     private val onSmartAutoCadenceChanged: (Int) -> Unit,
     private val onSmartAutoSubscriptionOnlyChanged: (Boolean) -> Unit,
+    private val onPrSocialTaskFilterModeChanged: (PrTaskFilterMode) -> Unit = {},
     private val onPrSocialDailyCapChanged: (Int) -> Unit,
     private val onOpenPrApiConfigClicked: () -> Unit,
     private val onPaceChanged: (Int) -> Unit,
@@ -135,6 +137,7 @@ class FloatingOverlayController(
     private var currentIsRunning = false
     private var currentSmartCadenceSeconds = 0
     private var currentSmartSubscriptionOnly = false
+    private var currentPrTaskFilterMode = PrTaskFilterMode.ALL
     private var currentPrSocialDailyCount = 0
     private var currentPrSocialDailyCap = 100
     private var currentPrSocialApiConfigured = false
@@ -232,7 +235,8 @@ class FloatingOverlayController(
         dailyLimit: Int,
         prSocialDailyCount: Int = 0,
         prSocialDailyCap: Int = 100,
-        prSocialLimitsSummary: String = ""
+        prSocialLimitsSummary: String = "",
+        prSocialTaskFilterMode: PrTaskFilterMode = PrTaskFilterMode.ALL
     ) {
         val dot = statusDotView ?: return
         val countTxt = counterValueView ?: return
@@ -246,6 +250,7 @@ class FloatingOverlayController(
         currentRobotMode = robotMode
         currentSmartCadenceSeconds = smartAutoCadenceSeconds.coerceIn(0, 15)
         currentSmartSubscriptionOnly = smartAutoSubscriptionOnly
+        currentPrTaskFilterMode = prSocialTaskFilterMode
         currentPrSocialDailyCount = prSocialDailyCount.coerceAtLeast(0)
         currentPrSocialDailyCap = prSocialDailyCap.coerceIn(0, 2000)
         currentPrSocialApiConfigured = prSocialApiConfigured
@@ -708,10 +713,12 @@ class FloatingOverlayController(
         smartAutoDescText?.text = when {
             !currentPrSocialApiConfigured ->
                 "Touchez « Config » pour renseigner votre clé API PR.social (prsa_...)."
-            currentSmartSubscriptionOnly ->
-                "Récupère uniquement les Abonnements via l'API PR.social en arrière-plan, ouvre Instagram ou TikTok pour l'action."
+            currentPrTaskFilterMode == PrTaskFilterMode.LIKE_ONLY ->
+                "Exécute uniquement les tâches J'aime via l'API PR.social (aucun abonnement)."
+            currentPrTaskFilterMode == PrTaskFilterMode.FOLLOW_ONLY || currentSmartSubscriptionOnly ->
+                "Privilégie les Abonnements via l'API PR.social en arrière-plan, avec bascule J'aime si besoin."
             else ->
-                "Récupère et valide Abonnements et J'aime via l'API PR.social en arrière-plan, ouvre uniquement Instagram ou TikTok."
+                "Récupère et valide Abonnements et J'aime via l'API PR.social sur Instagram, TikTok et X."
         }
         smartAutoCadenceText?.text = if (currentSmartCadenceSeconds == 0) {
             "Fluide"
@@ -734,14 +741,22 @@ class FloatingOverlayController(
             }
         }
         smartAutoSubToggleBtn?.apply {
-            if (currentSmartSubscriptionOnly) {
-                text = "Abonnements"
-                background = pillDrawable(Color.parseColor("#0F766E"), dp(8).toFloat())
-                setTextColor(Color.WHITE)
-            } else {
-                text = "Toutes"
-                background = pillDrawable(Color.parseColor("#FFFFFF"), dp(8).toFloat())
-                setTextColor(Color.parseColor("#475569"))
+            when (currentPrTaskFilterMode) {
+                PrTaskFilterMode.LIKE_ONLY -> {
+                    text = "J'aime seuls"
+                    background = pillDrawable(Color.parseColor("#BE123C"), dp(8).toFloat())
+                    setTextColor(Color.WHITE)
+                }
+                PrTaskFilterMode.FOLLOW_ONLY -> {
+                    text = "Abonnements"
+                    background = pillDrawable(Color.parseColor("#0F766E"), dp(8).toFloat())
+                    setTextColor(Color.WHITE)
+                }
+                PrTaskFilterMode.ALL -> {
+                    text = "Toutes"
+                    background = pillDrawable(Color.parseColor("#FFFFFF"), dp(8).toFloat())
+                    setTextColor(Color.parseColor("#475569"))
+                }
             }
         }
         smartAutoPrApiConfigBtn?.apply {
@@ -1821,11 +1836,12 @@ class FloatingOverlayController(
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
 
-        val subToggleBtn = smallActionButton("Abonnements", fill = "#0F766E", textColor = "#FFFFFF") {
-            val next = !currentSmartSubscriptionOnly
-            currentSmartSubscriptionOnly = next
+        val subToggleBtn = smallActionButton("Toutes", fill = "#FFFFFF", textColor = "#475569") {
+            val nextMode = currentPrTaskFilterMode.next()
+            currentPrTaskFilterMode = nextMode
+            currentSmartSubscriptionOnly = (nextMode == PrTaskFilterMode.FOLLOW_ONLY)
             refreshPopoverTexts()
-            onSmartAutoSubscriptionOnlyChanged(next)
+            onPrSocialTaskFilterModeChanged(nextMode)
         }.apply {
             layoutParams = LinearLayout.LayoutParams(dp(106), dp(30))
         }

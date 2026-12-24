@@ -4,6 +4,7 @@ const KEYS = {
   ttAccount: "pr_tt_account",
   xAccount: "pr_x_account",
   subscriptionOnly: "pr_sub_only",
+  taskFilterMode: "pr_task_filter_mode",
   minPauseSec: "pr_min_pause_sec",
   dailyCap: "pr_daily_cap",
   dailyCount: "pr_daily_count",
@@ -291,7 +292,8 @@ function renderState(data) {
   if (limAcc && (limAcc.follow || limAcc.like)) {
     limitsCard.classList.remove("hidden");
     warmupBadge.classList.toggle("hidden", !limAcc.warmup);
-    fallbackBadge.classList.toggle("hidden", !runtime.autoFallbackActive);
+    const activeFilterMode = data[KEYS.taskFilterMode] || (data[KEYS.subscriptionOnly] ? "follow" : "all");
+    fallbackBadge.classList.toggle("hidden", !runtime.autoFallbackActive || activeFilterMode === "like");
     limitsBody.replaceChildren();
     const buildBox = (title, action) => {
       const box = document.createElement("div");
@@ -330,7 +332,9 @@ function renderState(data) {
   el("overviewIg").textContent = ig ? `@${ig}` : "Auto-détection";
   el("overviewTt").textContent = tt ? `@${tt}` : "Auto-détection";
   el("overviewX").textContent = xAcc ? `@${xAcc}` : "Auto-détection";
-  el("overviewFilter").textContent = data[KEYS.subscriptionOnly] ? "Abonnements" : "Abo + J'aime";
+  const filterMode = data[KEYS.taskFilterMode] || (data[KEYS.subscriptionOnly] ? "follow" : "all");
+  el("overviewFilter").textContent =
+    filterMode === "like" ? "J'aime seuls" : filterMode === "follow" ? "Abonnements" : "Abo + J'aime";
   const keyChip = el("overviewKey");
   keyChip.textContent = hasToken ? "Configurée" : "À renseigner";
   keyChip.className = hasToken ? "chip-value is-ok" : "chip-value is-missing";
@@ -352,12 +356,15 @@ async function saveSettings() {
   const parsedCap = rawCapVal === "" ? DEFAULT_DAILY_CAP : Number(rawCapVal);
   const dailyCap = Number.isFinite(parsedCap) ? Math.min(2000, Math.max(0, Math.round(parsedCap))) : DEFAULT_DAILY_CAP;
   el("dailyCap").value = String(dailyCap);
+  const selectedFilter = el("taskFilter").value;
+  const normalizedFilter = selectedFilter === "like" || selectedFilter === "follow" ? selectedFilter : "all";
   await chrome.storage.local.set({
     [KEYS.apiToken]: PrSocialApi.sanitizeToken(el("apiToken").value),
     [KEYS.igAccount]: PrSocialApi.normalizeAccountIdentity(el("igAccount").value),
     [KEYS.ttAccount]: PrSocialApi.normalizeAccountIdentity(el("ttAccount").value),
     [KEYS.xAccount]: PrSocialApi.normalizeAccountIdentity(el("xAccount").value),
-    [KEYS.subscriptionOnly]: el("taskFilter").value === "follow",
+    [KEYS.subscriptionOnly]: normalizedFilter === "follow",
+    [KEYS.taskFilterMode]: normalizedFilter,
     [KEYS.minPauseSec]: Math.min(30, Math.max(0, Number(el("minPause").value || 0) || 0)),
     [KEYS.dailyCap]: dailyCap
   });
@@ -367,9 +374,11 @@ async function init() {
   const data = await chrome.storage.local.get(Object.values(KEYS));
   if (!data[KEYS.defaultAllMigratedV24]) {
     data[KEYS.subscriptionOnly] = false;
+    data[KEYS.taskFilterMode] = "all";
     data[KEYS.defaultAllMigratedV24] = true;
     await chrome.storage.local.set({
       [KEYS.subscriptionOnly]: false,
+      [KEYS.taskFilterMode]: "all",
       [KEYS.defaultAllMigratedV24]: true
     });
   }
@@ -377,7 +386,8 @@ async function init() {
   el("igAccount").value = data[KEYS.igAccount] || "";
   el("ttAccount").value = data[KEYS.ttAccount] || "";
   el("xAccount").value = data[KEYS.xAccount] || "";
-  el("taskFilter").value = data[KEYS.subscriptionOnly] ? "follow" : "all";
+  const storedFilter = data[KEYS.taskFilterMode] || (data[KEYS.subscriptionOnly] ? "follow" : "all");
+  el("taskFilter").value = storedFilter === "like" || storedFilter === "follow" ? storedFilter : "all";
   el("minPause").value = String(Number(data[KEYS.minPauseSec] || 0));
   const rawCap = data[KEYS.dailyCap];
   el("dailyCap").value = String(

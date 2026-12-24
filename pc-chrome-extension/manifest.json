@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "PR.social Auto API",
-  "version": "2.7.0",
+  "version": "2.8.0",
   "description": "Exécute vos tâches PR.social (Instagram, TikTok & X/Twitter) via l'API officielle avec comportement humanisé.",
   "permissions": [
     "storage",

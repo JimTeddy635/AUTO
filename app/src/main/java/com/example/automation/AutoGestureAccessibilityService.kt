@@ -214,7 +214,8 @@ class AutoGestureAccessibilityService : AccessibilityService() {
                     dailyLimit = snapshot.settings.dailyClickLimit,
                     prSocialDailyCount = snapshot.settings.prSocialDailyCount,
                     prSocialDailyCap = snapshot.settings.prSocialDailyCap,
-                    prSocialLimitsSummary = snapshot.prSocialLimitsSummary
+                    prSocialLimitsSummary = snapshot.prSocialLimitsSummary,
+                    prSocialTaskFilterMode = snapshot.settings.prSocialTaskFilterMode
                 )
             }
         }
@@ -287,6 +288,11 @@ class AutoGestureAccessibilityService : AccessibilityService() {
                     onSmartAutoSubscriptionOnlyChanged = { subscriptionOnly ->
                         serviceScope.launch {
                             settingsRepository.updateSmartAutoSubscriptionOnly(subscriptionOnly)
+                        }
+                    },
+                    onPrSocialTaskFilterModeChanged = { mode ->
+                        serviceScope.launch {
+                            settingsRepository.updatePrSocialTaskFilterMode(mode)
                         }
                     },
                     onPrSocialDailyCapChanged = { cap ->
@@ -413,7 +419,8 @@ class AutoGestureAccessibilityService : AccessibilityService() {
                 dailyLimit = latest.dailyClickLimit,
                 prSocialDailyCount = latest.prSocialDailyCount,
                 prSocialDailyCap = latest.prSocialDailyCap,
-                prSocialLimitsSummary = AutoClickLoopCoordinator.prSocialLimitsSummary.value
+                prSocialLimitsSummary = AutoClickLoopCoordinator.prSocialLimitsSummary.value,
+                prSocialTaskFilterMode = latest.prSocialTaskFilterMode
             )
         }
     }
