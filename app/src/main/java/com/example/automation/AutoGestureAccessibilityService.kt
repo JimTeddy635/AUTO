@@ -73,7 +73,8 @@ class AutoGestureAccessibilityService : AccessibilityService() {
         AutoClickLoopCoordinator.registerServiceCallbacks(
             onStart = { startAutomationLoop() },
             onStop = { stopAutomationLoop(reason = "En pause") },
-            onShowOverlay = { fromUserLaunch -> showFloatingOverlay(fromUserLaunch) }
+            onShowOverlay = { fromUserLaunch -> showFloatingOverlay(fromUserLaunch) },
+            onHideOverlay = { hideFloatingOverlay() }
         )
         startObservingOverlayState()
         // Ne pas rouvrir automatiquement si l'utilisateur a explicitement fermé le panneau
@@ -244,10 +245,23 @@ class AutoGestureAccessibilityService : AccessibilityService() {
                 settingsRepository.updatePanelClosedByUser(false)
             }
 
+            if (AppUpdateChecker.getPendingUpdate(applicationContext) != null) {
+                blockForMandatoryUpdate()
+                return@launch
+            }
+
             val latest = settingsRepository.settings.first()
             if (!fromUserLaunch && (AutoClickLoopCoordinator.isPanelClosedByUser() || latest.panelClosedByUser)) {
                 AutoClickLoopCoordinator.setPanelClosedByUser(true)
                 return@launch
+            }
+
+            // Vérification automatique en arrière-plan à l'ouverture du panneau
+            serviceScope.launch {
+                val res = AppUpdateChecker.checkLatestRelease(applicationContext, force = fromUserLaunch)
+                if (res is AppUpdateChecker.UpdateCheckResult.UpdateAvailable) {
+                    blockForMandatoryUpdate()
+                }
             }
 
             if (overlayController == null) {
@@ -433,6 +447,27 @@ class AutoGestureAccessibilityService : AccessibilityService() {
         runCatching { startActivity(intent) }
     }
 
+    private fun blockForMandatoryUpdate() {
+        val pending = AppUpdateChecker.getPendingUpdate(applicationContext)
+        stopAutomationLoop(
+            reason = if (pending != null) {
+                "Mise à jour obligatoire requise (v${pending.latestVersion})"
+            } else {
+                "Mise à jour obligatoire requise"
+            }
+        )
+        hideFloatingOverlay()
+        val intent = Intent(this@AutoGestureAccessibilityService, com.example.MainActivity::class.java).apply {
+            putExtra(com.example.MainActivity.EXTRA_FORCE_UPDATE, true)
+            addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP
+            )
+        }
+        runCatching { startActivity(intent) }
+    }
+
     private fun buildPrSocialBridge(): PrSocialServiceBridge = object : PrSocialServiceBridge {
         override val applicationContext: Context
             get() = this@AutoGestureAccessibilityService.applicationContext
@@ -551,16 +586,28 @@ class AutoGestureAccessibilityService : AccessibilityService() {
 
     private fun startAutomationLoop() {
         if (loopJob?.isActive == true) return
+        if (AppUpdateChecker.getPendingUpdate(applicationContext) != null) {
+            blockForMandatoryUpdate()
+            return
+        }
 
         AutoClickLoopCoordinator.updateError(null)
         AutoClickLoopCoordinator.updateBatchState(0, 0)
         AutoClickLoopCoordinator.updateRunningState(
             running = true,
-            message = "Démarrage..."
+            message = "Vérification de la version..."
         )
 
         loopJob = serviceScope.launch {
             try {
+                val updateCheck = AppUpdateChecker.checkLatestRelease(applicationContext, force = false)
+                if (updateCheck is AppUpdateChecker.UpdateCheckResult.UpdateAvailable ||
+                    AppUpdateChecker.getPendingUpdate(applicationContext) != null
+                ) {
+                    blockForMandatoryUpdate()
+                    return@launch
+                }
+
                 settingsRepository.ensureTodayDate()
                 val initialSettings = settingsRepository.settings.first()
 

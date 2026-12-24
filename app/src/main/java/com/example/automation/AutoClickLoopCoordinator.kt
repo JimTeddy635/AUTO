@@ -65,21 +65,29 @@ object AutoClickLoopCoordinator {
     private var onStartRequestedListener: (() -> Unit)? = null
     private var onStopRequestedListener: (() -> Unit)? = null
     private var onShowOverlayRequestedListener: ((Boolean) -> Unit)? = null
+    private var onHideOverlayRequestedListener: (() -> Unit)? = null
 
     fun registerServiceCallbacks(
         onStart: () -> Unit,
         onStop: () -> Unit,
-        onShowOverlay: (Boolean) -> Unit
+        onShowOverlay: (Boolean) -> Unit,
+        onHideOverlay: (() -> Unit)? = null
     ) {
         onStartRequestedListener = onStart
         onStopRequestedListener = onStop
         onShowOverlayRequestedListener = onShowOverlay
+        onHideOverlayRequestedListener = onHideOverlay
     }
 
     fun clearServiceCallbacks() {
         onStartRequestedListener = null
         onStopRequestedListener = null
         onShowOverlayRequestedListener = null
+        onHideOverlayRequestedListener = null
+    }
+
+    fun requestHideOverlay() {
+        onHideOverlayRequestedListener?.invoke()
     }
 
     fun setPanelClosedByUser(closed: Boolean) {
@@ -127,6 +135,11 @@ object AutoClickLoopCoordinator {
      */
     fun beginPositionPrompt(context: Context): Boolean {
         if (_status.value == LiveCaptureStatus.RUNNING) return false
+        AppUpdateChecker.getPendingUpdate(context)?.let { pending ->
+            _lastError.value = "Mise à jour obligatoire requise (v${pending.latestVersion})."
+            requestHideOverlay()
+            return false
+        }
         if (!isAccessibilityEnabledInSystem(context)) {
             _lastError.value = "Activez d'abord le service d'accessibilité AutoClick Video."
             return false
@@ -149,6 +162,11 @@ object AutoClickLoopCoordinator {
      * Étape 2 : une fois la position confirmée par l'utilisateur, démarre la boucle.
      */
     fun confirmPositionAndStart(context: Context): Boolean {
+        AppUpdateChecker.getPendingUpdate(context)?.let { pending ->
+            _lastError.value = "Mise à jour obligatoire requise (v${pending.latestVersion})."
+            requestHideOverlay()
+            return false
+        }
         if (!isAccessibilityEnabledInSystem(context)) {
             _lastError.value = "Activez d'abord le service d'accessibilité AutoClick Video dans les paramètres Android."
             return false

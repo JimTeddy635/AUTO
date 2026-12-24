@@ -81,6 +81,7 @@ import com.example.automation.configureAppCheck
 import com.example.storage.PrTaskFilterMode
 import com.example.storage.RecognitionSettings
 import com.example.storage.SettingsRepository
+import com.example.ui.components.MandatoryUpdateScreen
 import com.example.ui.theme.AutoClickVideoTheme
 import kotlinx.coroutines.launch
 
@@ -109,6 +110,8 @@ class MainActivity : ComponentActivity() {
         configureAppCheck(this, intent)
 
         configurePrApiState.value = intent.getBooleanExtra(EXTRA_CONFIGURE_PR_API, false)
+        val forceUpdateRequested = intent.getBooleanExtra(EXTRA_FORCE_UPDATE, false)
+        val cachedPendingUpdate = AppUpdateChecker.getPendingUpdate(this)
 
         AutoClickLoopCoordinator.setPanelClosedByUser(false)
         val settingsRepo = SettingsRepository(applicationContext)
@@ -116,7 +119,10 @@ class MainActivity : ComponentActivity() {
             settingsRepo.updatePanelClosedByUser(false)
         }
 
-        if (!configurePrApiState.value && tryShowFloatingPanelAndClose()) {
+        if (cachedPendingUpdate != null) {
+            AutoClickLoopCoordinator.requestStop(closedByUser = false)
+            AutoClickLoopCoordinator.requestHideOverlay()
+        } else if (!configurePrApiState.value && !forceUpdateRequested && tryShowFloatingPanelAndClose()) {
             return
         }
 
@@ -125,17 +131,46 @@ class MainActivity : ComponentActivity() {
             AutoClickVideoTheme {
                 val isConnected by AutoClickLoopCoordinator.isAccessibilityConnected.collectAsStateWithLifecycle()
                 val showPrApiConfig by configurePrApiState
+                val pendingUpdate by AppUpdateChecker.pendingUpdate.collectAsStateWithLifecycle()
+                val lifecycleOwner = LocalLifecycleOwner.current
                 val savedSettings by settingsRepo.settings.collectAsStateWithLifecycle(
                     initialValue = RecognitionSettings()
                 )
 
-                LaunchedEffect(isConnected, showPrApiConfig) {
-                    if (isConnected && !showPrApiConfig) {
+                LaunchedEffect(Unit) {
+                    val res = AppUpdateChecker.checkLatestRelease(applicationContext, force = true)
+                    if (res is AppUpdateChecker.UpdateCheckResult.UpdateAvailable) {
+                        AutoClickLoopCoordinator.requestStop(closedByUser = false)
+                        AutoClickLoopCoordinator.requestHideOverlay()
+                    }
+                }
+
+                DisposableEffect(lifecycleOwner) {
+                    val observer = LifecycleEventObserver { _, event ->
+                        if (event == Lifecycle.Event.ON_RESUME) {
+                            lifecycleScope.launch {
+                                val res = AppUpdateChecker.checkLatestRelease(applicationContext, force = false)
+                                if (res is AppUpdateChecker.UpdateCheckResult.UpdateAvailable) {
+                                    AutoClickLoopCoordinator.requestStop(closedByUser = false)
+                                    AutoClickLoopCoordinator.requestHideOverlay()
+                                }
+                            }
+                        }
+                    }
+                    lifecycleOwner.lifecycle.addObserver(observer)
+                    onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+                }
+
+                LaunchedEffect(isConnected, showPrApiConfig, pendingUpdate) {
+                    if (pendingUpdate == null && isConnected && !showPrApiConfig) {
                         scheduleOverlayShowAndClose()
                     }
                 }
 
-                if (showPrApiConfig) {
+                val activePendingUpdate = pendingUpdate
+                if (activePendingUpdate != null) {
+                    MandatoryUpdateScreen(pendingUpdate = activePendingUpdate)
+                } else if (showPrApiConfig) {
                     PrSocialApiConfigScreen(
                         initialSettings = savedSettings,
                         onSaveAndReturn = { token, igAccount, ttAccount, xAccount, dailyCap, taskFilterMode ->
@@ -187,7 +222,10 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             SettingsRepository(applicationContext).updatePanelClosedByUser(false)
         }
-        if (!configurePrApiState.value) {
+        if (!configurePrApiState.value &&
+            !intent.getBooleanExtra(EXTRA_FORCE_UPDATE, false) &&
+            AppUpdateChecker.getPendingUpdate(this) == null
+        ) {
             if (contentRendered) {
                 scheduleOverlayShowAndClose()
             } else {
@@ -198,7 +236,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (!isFinishing && !configurePrApiState.value) {
+        val hasPendingUpdate = AppUpdateChecker.getPendingUpdate(this) != null
+        if (hasPendingUpdate) {
+            AutoClickLoopCoordinator.requestStop(closedByUser = false)
+            AutoClickLoopCoordinator.requestHideOverlay()
+            return
+        }
+        if (!isFinishing && !configurePrApiState.value && !intent.getBooleanExtra(EXTRA_FORCE_UPDATE, false)) {
             if (contentRendered) {
                 scheduleOverlayShowAndClose()
             } else {
@@ -216,6 +260,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun tryShowFloatingPanelAndClose(): Boolean {
+        if (AppUpdateChecker.getPendingUpdate(this) != null) {
+            AutoClickLoopCoordinator.requestStop(closedByUser = false)
+            AutoClickLoopCoordinator.requestHideOverlay()
+            return false
+        }
         if (!AutoClickLoopCoordinator.isAccessibilityConnected.value) {
             return false
         }
@@ -234,6 +283,7 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_CONFIGURE_PR_API = "configure_pr_api"
+        const val EXTRA_FORCE_UPDATE = "force_update"
     }
 }
 
@@ -628,7 +678,7 @@ private fun PrSocialApiConfigScreen(
                                 isCheckingUpdate = true
                                 updateResult = null
                                 scope.launch {
-                                    updateResult = AppUpdateChecker.checkLatestRelease()
+                                    updateResult = AppUpdateChecker.checkLatestRelease(context, force = true)
                                     isCheckingUpdate = false
                                 }
                             }

@@ -42,4 +42,11 @@
     <string name="app_update_available_title">Nouvelle version v%1$s disponible</string>
     <string name="app_update_up_to_date">Vous avez déjà la dernière version (v%1$s).</string>
     <string name="app_update_conflict_hint">Si Android affiche un conflit de signature lors d\'une ancienne installation, désinstallez l\'ancienne version une seule fois.</string>
+    <string name="mandatory_update_badge">Mise à jour obligatoire</string>
+    <string name="mandatory_update_title">Nouvelle version requise</string>
+    <string name="mandatory_update_description">Une nouvelle version d\'AutoClick Video est disponible. L\'application est verrouillée jusqu\'à l\'installation de cette mise à jour.</string>
+    <string name="mandatory_update_current_label">Installée</string>
+    <string name="mandatory_update_new_label">Requise</string>
+    <string name="mandatory_update_retry_button">Vérifier à nouveau</string>
+    <string name="mandatory_update_download_error">Impossible d\'ouvrir le lien de téléchargement.</string>
 </resources>
